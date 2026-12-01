@@ -38,6 +38,15 @@ public:
     virtual FString PreviewText(const FString& InRowId) const override;
     virtual void Collect(const TSet<FString>& IncludedRows, FBH_OnModuleCollected Done) override;
 
+    /** Whether the module samples the machine now. */
+    bool IsSampling() const { return Sampler.IsSet(); }
+
+    /**
+     * Starts or stops the sampling to match Record Performance (the game's choice, else the command line's,
+     * else Project Settings'), while the module runs. Stopped, the samples taken so far are dropped.
+     */
+    void ApplyRecordPerformance();
+
     /** One frame of play, as the module's ticker sees it; public for tests, which have no frames of their own. */
     void AddFrame(double DeltaSeconds, double Now);
 
@@ -48,12 +57,17 @@ public:
 
 private:
     bool Tick(float DeltaSeconds);
+    bool ShouldRecordPerformance() const;
+    void StartSampling();
+    void StopSampling();
     FBH_ReportAttachment PerformanceRow() const;
 
     TOptional<FBH_HardwareSampler> Sampler;
     FTSTicker::FDelegateHandle TickerHandle;
     TSharedPtr<FBH_MachineProbe> Probe;
     FBH_MachineSpecs Specs;
+
+    bool bStarted = false;
 
     /** The seconds before the form opened, kept for the report. */
     TArray<FBH_HardwareSample> Frozen;

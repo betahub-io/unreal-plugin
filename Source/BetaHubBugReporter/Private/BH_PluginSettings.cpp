@@ -67,6 +67,7 @@ UBH_PluginSettings::UBH_PluginSettings()
 
     // Hardware load is the game's own; where the player is, is the player's: that module is opt-in.
     bEnableHardwareModule = true;
+    bRecordPerformance = true;
     bEnableNetworkModule = false;
     PingMethod = EBH_PingMethod::ICMP;
     PingHosts = { DefaultPingHost };

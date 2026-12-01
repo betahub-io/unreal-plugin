@@ -6,6 +6,8 @@
 #include "BH_CustomFieldRules.h"
 #include "BH_ExtensionTestUtil.h"
 #include "BH_GameInstanceSubsystem.h"
+#include "BH_HardwareModule.h"
+#include "BH_ReportModules.h"
 #include "BH_Manager.h"
 #include "BH_ShortcutProcessor.h"
 #include "UObject/StrongObjectPtr.h"
@@ -246,6 +248,42 @@ bool FBHAskForEmailTest::RunTest(const FString& Parameters)
     TestFalse(TEXT("wins over the project's setting"), Subsystem::AsksForEmail(Game.World(), true));
     InGame->SetAskForEmail(true);
     TestTrue(TEXT("and back"), Subsystem::AsksForEmail(Game.World(), false));
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBHRecordPerformanceTest, "BetaHub.Extension.RecordPerformance", BH_EXTENSION_TEST_FLAGS)
+bool FBHRecordPerformanceTest::RunTest(const FString& Parameters)
+{
+    using Subsystem = UBH_GameInstanceSubsystem;
+    TestFalse(TEXT("no switch: no choice"), Subsystem::RecordPerformanceOnCommandLine(TEXT("-game -BetaHubAskForEmail=false")).IsSet());
+    TestTrue(TEXT("=false"), Subsystem::RecordPerformanceOnCommandLine(TEXT("-BetaHubRecordPerformance=false -game")) == TOptional<bool>(false));
+    TestTrue(TEXT("=1"), Subsystem::RecordPerformanceOnCommandLine(TEXT("-BetaHubRecordPerformance=1")) == TOptional<bool>(true));
+    AddExpectedError(TEXT("-BetaHubRecordPerformance="), EAutomationExpectedErrorFlags::Contains, 1);
+    TestFalse(TEXT("not a boolean: refused, no choice"), Subsystem::RecordPerformanceOnCommandLine(TEXT("-BetaHubRecordPerformance=often")).IsSet());
+
+    BH_ExtensionTest::FGame Game;
+    Subsystem* InGame = Game.Subsystem();
+    UBH_HardwareModule* Hardware = InGame ? Cast<UBH_HardwareModule>(InGame->GetModules()->Find(UBH_HardwareModule::Id)) : nullptr;
+    if (!TestNotNull(TEXT("the hardware module"), Hardware))
+    {
+        return false;
+    }
+    TestTrue(TEXT("records by default, as before"), InGame->IsRecordingPerformance());
+    InGame->GetModules()->Start(TEXT(""));
+    TestTrue(TEXT("sampling once started"), Hardware->IsSampling());
+
+    InGame->SetRecordPerformance(false);
+    TestFalse(TEXT("the game's choice"), InGame->IsRecordingPerformance());
+    TestFalse(TEXT("stops the sampling at once"), Hardware->IsSampling());
+    Hardware->OnFormOpened();
+    TArray<FBH_ReportAttachment> Rows;
+    Hardware->AddAttachments(Rows);
+    TestFalse(TEXT("no performance row"), Rows.ContainsByPredicate([](const FBH_ReportAttachment& Row) { return Row.Id == UBH_HardwareModule::PerformanceRowId; }));
+
+    InGame->SetRecordPerformance(true);
+    TestTrue(TEXT("and starts it again"), Hardware->IsSampling());
+    InGame->GetModules()->Stop();
+    TestFalse(TEXT("not while the service is stopped"), Hardware->IsSampling());
     return true;
 }
 

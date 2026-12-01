@@ -1,6 +1,7 @@
 // Copyright (c) 2024-2026 Upsoft sp. z o. o.
 #include "BH_HardwareModule.h"
 #include "BH_Log.h"
+#include "BH_GameInstanceSubsystem.h"
 #include "BH_PluginSettings.h"
 #include "DynamicRHI.h"
 #include "RHI.h"
@@ -167,6 +168,41 @@ bool UBH_HardwareModule::IsEnabledByDefault() const
 
 void UBH_HardwareModule::Start()
 {
+    bStarted = true;
+    // Row Device: what the machine is, read once. It needs no sampling.
+    Specs = ReadSpecs ? ReadSpecs() : FBH_MachineProbe::Specs();
+    ApplyRecordPerformance();
+}
+
+void UBH_HardwareModule::Stop()
+{
+    bStarted = false;
+    StopSampling();
+}
+
+bool UBH_HardwareModule::ShouldRecordPerformance() const
+{
+    // The plugin's own module lives in the subsystem's modules; one made elsewhere (tests) has no game.
+    const UBH_GameInstanceSubsystem* Subsystem = GetTypedOuter<UBH_GameInstanceSubsystem>();
+    return Subsystem ? Subsystem->IsRecordingPerformance() : UBH_GameInstanceSubsystem::IsRecordingPerformanceByDefault();
+}
+
+void UBH_HardwareModule::ApplyRecordPerformance()
+{
+    const bool bRecord = bStarted && ShouldRecordPerformance();
+    if (bRecord && !Sampler.IsSet())
+    {
+        StartSampling();
+    }
+    else if (!bRecord && Sampler.IsSet())
+    {
+        StopSampling();
+        Frozen.Reset();
+    }
+}
+
+void UBH_HardwareModule::StartSampling()
+{
     // As long as the gameplay video, so the report's seconds match it.
     Sampler.Emplace(GetDefault<UBH_PluginSettings>()->MaxRecordingDuration);
     if (!ReadMachine)
@@ -179,11 +215,10 @@ void UBH_HardwareModule::Start()
             return Pinned ? Pinned->Read() : FBH_MachineReading();
         };
     }
-    Specs = ReadSpecs ? ReadSpecs() : FBH_MachineProbe::Specs();
     TickerHandle = FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this, &UBH_HardwareModule::Tick));
 }
 
-void UBH_HardwareModule::Stop()
+void UBH_HardwareModule::StopSampling()
 {
     if (TickerHandle.IsValid())
     {

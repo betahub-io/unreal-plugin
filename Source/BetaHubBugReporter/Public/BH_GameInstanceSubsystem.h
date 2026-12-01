@@ -125,6 +125,27 @@ public:
     /** The choice AskForEmailSwitch makes on CommandLine: true, false, 1 or 0, in any case. Unset without it, or with another value, which logs a warning. */
     static TOptional<bool> AskForEmailOnCommandLine(const TCHAR* CommandLine);
 
+    /**
+     * Let the hardware module record performance (row Performance), or not, in this game instance, whatever
+     * Project Settings (Record Performance) and the command line say. Off, it samples nothing and offers only
+     * row Device. Takes effect at once: switched off, the module stops sampling and drops what it had.
+     */
+    UFUNCTION(BlueprintCallable, Category = "BetaHub|Modules")
+    void SetRecordPerformance(bool bRecord);
+
+    /** Whether the hardware module records performance: the game's choice, else the command line's, else Project Settings'. */
+    UFUNCTION(BlueprintPure, Category = "BetaHub|Modules")
+    bool IsRecordingPerformance() const;
+
+    /** Whether to record performance without a game instance: the command line's choice, else Project Settings'. */
+    static bool IsRecordingPerformanceByDefault();
+
+    /** The command line switch that decides it for a run: -BetaHubRecordPerformance=false. */
+    static const TCHAR* RecordPerformanceSwitch;
+
+    /** The choice RecordPerformanceSwitch makes on CommandLine, read as AskForEmailOnCommandLine reads its switch. */
+    static TOptional<bool> RecordPerformanceOnCommandLine(const TCHAR* CommandLine);
+
     /** Add a report module of the game's own. It runs while the BetaHub service runs, if enabled. */
     void RegisterModule(UBH_ReportModule* Module);
 
@@ -153,6 +174,8 @@ private:
 
     /** Set by SetAskForEmail; unset until the game chooses. */
     TOptional<bool> AskForEmailChoice;
+    /** Set by SetRecordPerformance; unset until the game chooses. */
+    TOptional<bool> RecordPerformanceChoice;
 
     /** Held weakly: a manager a game created keeps the lifetime the game gave it. */
     TWeakObjectPtr<UBH_Manager> ActiveManager;

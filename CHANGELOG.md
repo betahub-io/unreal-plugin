@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Record Performance**, under *Project Settings → Plugins → BetaHub Bug Reporter → Modules → Hardware*, on by default, as before. Off, the hardware module samples nothing, not even on the player's machine, the form offers only row *Device* (CPU, GPU, RAM, OS), and a bug report gets no `performance` field and no `betahub-performance-v1.json`. A run decides it with `-BetaHubRecordPerformance=false`, the game with *Set Record Performance* on the *BH Game Instance Subsystem*, which wins; *Is Recording Performance* tells which applies. Switched off by the game, the module stops at once and drops what it had sampled, so it may have sampled for a moment. To sample nothing until the game decides, for example until the player agrees, leave the setting off and switch it on from the game.
+- The README's *Privacy* section gives the settings that send the least but keep the player's PC.
+
 ## 2.4.0 - 2026-12-01
 
 ### Added

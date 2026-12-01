@@ -34,14 +34,15 @@ namespace BH_ModulesTest
     struct FSettings
     {
         UBH_PluginSettings* Settings = GetMutableDefault<UBH_PluginSettings>();
-        bool bHardware, bNetwork, bContinuous, bCountry, bProvider;
+        bool bHardware, bRecordPerformance, bNetwork, bContinuous, bCountry, bProvider;
         EBH_PingMethod Method;
         TArray<FString> Hosts;
         FString Endpoint;
         int32 Count;
 
         FSettings()
-            : bHardware(Settings->bEnableHardwareModule), bNetwork(Settings->bEnableNetworkModule),
+            : bHardware(Settings->bEnableHardwareModule), bRecordPerformance(Settings->bRecordPerformance),
+              bNetwork(Settings->bEnableNetworkModule),
               bContinuous(Settings->bPingContinuously), bCountry(Settings->bSendCountry),
               bProvider(Settings->bSendNetworkProvider), Method(Settings->PingMethod), Hosts(Settings->PingHosts),
               Endpoint(Settings->PingHttpEndpoint), Count(Settings->PingCount)
@@ -57,6 +58,7 @@ namespace BH_ModulesTest
         ~FSettings()
         {
             Settings->bEnableHardwareModule = bHardware;
+            Settings->bRecordPerformance = bRecordPerformance;
             Settings->bEnableNetworkModule = bNetwork;
             Settings->bPingContinuously = bContinuous;
             Settings->bSendCountry = bCountry;
@@ -490,6 +492,43 @@ bool FBHModulesHardwareTest::RunTest(const FString& Parameters)
     Module->Collect({}, [&LeftOut](FBH_ModuleContribution C) { LeftOut = MoveTemp(C); });
     TestEqual(TEXT("rows left out: no field"), LeftOut.CustomFields.Num(), 0);
     TestTrue(TEXT("no file, no device"), LeftOut.Attachments.Num() == 0 && LeftOut.DeviceInfo.IsEmpty());
+    Module->Stop();
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBHModulesDeviceOnlyTest, "BetaHub.Modules.Hardware.DeviceOnly", BH_MODULES_TEST_FLAGS)
+bool FBHModulesDeviceOnlyTest::RunTest(const FString& Parameters)
+{
+    using namespace BH_ModulesTest;
+    FSettings Saved;
+    Saved.Settings->bRecordPerformance = false;
+    TStrongObjectPtr<UBH_HardwareModule> Module(NewObject<UBH_HardwareModule>());
+    TSharedRef<int32> Readings = MakeShared<int32>(0);
+    Module->ReadMachine = [Readings]() { ++*Readings; return Reading(0); };
+    Module->ReadSpecs = []() { return Specs(); };
+    Module->Start();
+    TestFalse(TEXT("not sampling"), Module->IsSampling());
+
+    // Three seconds of play, as the ticker would bring them.
+    for (int32 Frame = 0; Frame <= 30; ++Frame)
+    {
+        Module->AddFrame(0.1, Frame * 0.1);
+    }
+    TestEqual(TEXT("the machine is never read, not even here"), *Readings, 0);
+    Module->OnFormOpened();
+    TArray<FBH_ReportAttachment> Rows;
+    Module->AddAttachments(Rows);
+    TestTrue(TEXT("only the device row"), Rows.Num() == 1 && Rows[0].Id == UBH_HardwareModule::DeviceRowId);
+
+    FBH_ModuleContribution Collected;
+    Module->Collect({UBH_HardwareModule::PerformanceRowId, UBH_HardwareModule::DeviceRowId},
+                    [&Collected](FBH_ModuleContribution C) { Collected = MoveTemp(C); });
+    TestEqual(TEXT("the device, as before"), Collected.DeviceInfo, FString(TEXT("PC: Test CPU (4 threads), Test GPU, 16 GB RAM, Windows 11")));
+    TestTrue(TEXT("no performance field, no file"), Collected.CustomFields.Num() == 0 && Collected.Attachments.Num() == 0);
+
+    FBH_ModuleContribution LeftOut;
+    Module->Collect({}, [&LeftOut](FBH_ModuleContribution C) { LeftOut = MoveTemp(C); });
+    TestTrue(TEXT("the device row left out: nothing"), LeftOut.DeviceInfo.IsEmpty());
     Module->Stop();
     return true;
 }

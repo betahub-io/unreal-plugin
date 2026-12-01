@@ -93,6 +93,21 @@ bEnableHardwareModule=False
 bEnableNetworkModule=False
 ```
 
+The least, but with the player's PC (row *Device*: CPU, GPU, RAM, OS): keep the hardware module and switch
+off its *Record Performance* (2.4.1+), so it samples nothing and offers only that row, which the player can
+untick.
+
+```ini
+[/Script/BetaHubBugReporter.BH_PluginSettings]
+bAskForEmail=False
+bIncludeScreenshotByDefault=False
+bIncludeVideoByDefault=False
+bIncludeGameLogByDefault=False
+bEnableHardwareModule=True
+bRecordPerformance=False
+bEnableNetworkModule=False
+```
+
 Before the player sends a report, the plugin itself sends only two things. When the report form opens (not
 the previous form), it asks BetaHub for the project's minimum description lengths, with the project's id
 and token and nothing about the player beyond what any request carries, such as the IP address. With the
@@ -372,6 +387,14 @@ if (UBH_GameInstanceSubsystem* BetaHub = UBH_GameInstanceSubsystem::Get(this))
 ```
 
 ### Hardware
+
+*Record Performance* (under *Modules → Hardware*, on by default; 2.4.1+), off, keeps only row *Device*: the
+module samples nothing, not even on the player's machine, and a report gets no `performance` field and no
+`betahub-performance-v1.json`. A run decides it with `-BetaHubRecordPerformance=false` (or `true`), the game
+with *Set Record Performance* on the *BH Game Instance Subsystem*, which wins; *Is Recording Performance*
+tells which applies. Switched off by the game, the module stops at once and drops what it had sampled, so it
+may have sampled for a moment. To sample nothing until the game decides, for example until the player
+agrees, leave the setting off and switch it on from the game.
 
 Sampled once a second on the game thread:
 

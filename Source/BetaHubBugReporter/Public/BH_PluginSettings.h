@@ -180,8 +180,13 @@ public:
 
     UPROPERTY(EditAnywhere, Config, Category="Modules|Hardware",
         meta=(DisplayName="Enable Hardware Module",
-              ToolTip="Record how hard the machine works while the game runs (frame rate and frame times, CPU, GPU, RAM, video memory, I/O), once a second, for as long as the gameplay video. A bug report gets the seconds before its form opened (row Performance): a summary in the custom field 'performance' and every second in betahub-performance-v1.json, for BetaHub's view. Row Device sends the machine (CPU, GPU, RAM, OS), which BetaHub adds as the report's device. The player can leave either out. Module id: hardware."))
+              ToolTip="Record how hard the machine works while the game runs (frame rate and frame times, CPU, GPU, RAM, video memory, I/O), once a second, for as long as the gameplay video. A bug report gets the seconds before its form opened (row Performance): a summary in the custom field 'performance' and every second in betahub-performance-v1.json, for BetaHub's view. Row Device sends the machine (CPU, GPU, RAM, OS), which BetaHub adds as the report's device. The player can leave either out. With Record Performance off, only row Device. Module id: hardware."))
     bool bEnableHardwareModule;
+
+    UPROPERTY(EditAnywhere, Config, Category="Modules|Hardware",
+        meta=(DisplayName="Record Performance", EditCondition="bEnableHardwareModule",
+              ToolTip="Record how hard the machine works, once a second (row Performance: the custom field 'performance' and betahub-performance-v1.json). Off: the module samples nothing, not even on this machine, and offers only row Device (CPU, GPU, RAM, OS). The game can switch it with Set Record Performance on the BH Game Instance Subsystem, which wins, or a run with -BetaHubRecordPerformance=false (or true)."))
+    bool bRecordPerformance;
 
     UPROPERTY(EditAnywhere, Config, Category="Modules|Network",
         meta=(DisplayName="Enable Network Module",

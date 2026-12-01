@@ -1,6 +1,7 @@
 // Copyright (c) 2024-2026 Upsoft sp. z o. o.
 #include "BH_GameInstanceSubsystem.h"
 #include "BH_CustomFieldRules.h"
+#include "BH_HardwareModule.h"
 #include "BH_Log.h"
 #include "BH_Manager.h"
 #include "BH_PluginSettings.h"
@@ -164,23 +165,32 @@ bool UBH_GameInstanceSubsystem::AsksForEmail(const UObject* WorldContextObject, 
     return AskForEmailOnCommandLine(FCommandLine::Get()).Get(bProjectSetting);
 }
 
-TOptional<bool> UBH_GameInstanceSubsystem::AskForEmailOnCommandLine(const TCHAR* CommandLine)
+namespace BH_GameInstanceSubsystemSwitches
 {
-    FString Value;
-    if (!CommandLine || !FParse::Value(CommandLine, AskForEmailSwitch, Value))
+    /** -<Switch>true|false|1|0, in any case; unset without it, or with another value, which logs a warning. */
+    TOptional<bool> BoolOnCommandLine(const TCHAR* CommandLine, const TCHAR* Switch)
     {
+        FString Value;
+        if (!CommandLine || !FParse::Value(CommandLine, Switch, Value))
+        {
+            return TOptional<bool>();
+        }
+        if (Value == TEXT("true") || Value == TEXT("1"))
+        {
+            return true;
+        }
+        if (Value == TEXT("false") || Value == TEXT("0"))
+        {
+            return false;
+        }
+        UE_LOG(LogBetaHub, Warning, TEXT("-%s%s is neither true nor false and is ignored."), Switch, *Value);
         return TOptional<bool>();
     }
-    if (Value == TEXT("true") || Value == TEXT("1"))
-    {
-        return true;
-    }
-    if (Value == TEXT("false") || Value == TEXT("0"))
-    {
-        return false;
-    }
-    UE_LOG(LogBetaHub, Warning, TEXT("-%s%s is neither true nor false and is ignored."), AskForEmailSwitch, *Value);
-    return TOptional<bool>();
+}
+
+TOptional<bool> UBH_GameInstanceSubsystem::AskForEmailOnCommandLine(const TCHAR* CommandLine)
+{
+    return BH_GameInstanceSubsystemSwitches::BoolOnCommandLine(CommandLine, AskForEmailSwitch);
 }
 
 bool UBH_GameInstanceSubsystem::ResolveAskForEmail(bool bProjectSetting) const
@@ -190,6 +200,32 @@ bool UBH_GameInstanceSubsystem::ResolveAskForEmail(bool bProjectSetting) const
         return AskForEmailChoice.GetValue();
     }
     return AskForEmailOnCommandLine(FCommandLine::Get()).Get(bProjectSetting);
+}
+
+const TCHAR* UBH_GameInstanceSubsystem::RecordPerformanceSwitch = TEXT("BetaHubRecordPerformance=");
+
+void UBH_GameInstanceSubsystem::SetRecordPerformance(bool bRecord)
+{
+    RecordPerformanceChoice = bRecord;
+    if (UBH_HardwareModule* Hardware = Modules ? Cast<UBH_HardwareModule>(Modules->Find(UBH_HardwareModule::Id)) : nullptr)
+    {
+        Hardware->ApplyRecordPerformance();
+    }
+}
+
+bool UBH_GameInstanceSubsystem::IsRecordingPerformance() const
+{
+    return RecordPerformanceChoice.IsSet() ? RecordPerformanceChoice.GetValue() : IsRecordingPerformanceByDefault();
+}
+
+bool UBH_GameInstanceSubsystem::IsRecordingPerformanceByDefault()
+{
+    return RecordPerformanceOnCommandLine(FCommandLine::Get()).Get(GetDefault<UBH_PluginSettings>()->bRecordPerformance);
+}
+
+TOptional<bool> UBH_GameInstanceSubsystem::RecordPerformanceOnCommandLine(const TCHAR* CommandLine)
+{
+    return BH_GameInstanceSubsystemSwitches::BoolOnCommandLine(CommandLine, RecordPerformanceSwitch);
 }
 
 void UBH_GameInstanceSubsystem::SetModuleEnabled(FName ModuleId, bool bEnabled)
