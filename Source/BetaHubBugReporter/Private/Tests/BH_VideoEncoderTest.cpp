@@ -265,4 +265,85 @@ bool FBHVideoEncoderMergeArgumentsTest::RunTest(const FString& Parameters)
     return true;
 }
 
+// Named, not anonymous: unity builds merge this file with the other tests.
+namespace BH_VideoEncoderRestartTest
+{
+    /** The segments in the folder, in name order: the order MergeSegments joins them in. */
+    TArray<FString> Segments()
+    {
+        TArray<FString> Names;
+        IPlatformFile::GetPlatformPhysical().IterateDirectory(*SegmentsDirPath(), [&Names](const TCHAR* Path, bool bIsDirectory)
+        {
+            if (!bIsDirectory && FString(Path).EndsWith(TEXT(".mp4")))
+            {
+                Names.Add(FPaths::GetCleanFilename(Path));
+            }
+            return true;
+        });
+        Names.Sort();
+        return Names;
+    }
+}
+
+// The report form stops the recorder and, closed without the video, starts it again. The new segments
+// must come after the ones from before the form, or the trim deletes the new ones and the next video
+// takes the old ones.
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBHVideoEncoderRestartTest,
+    "BetaHub.VideoEncoder.RestartKeepsNewestLast",
+    BH_AUTOMATION_TEST_FLAGS)
+
+bool FBHVideoEncoderRestartTest::RunTest(const FString& Parameters)
+{
+    using namespace BH_VideoEncoderRestartTest;
+    const FString FFmpegPath = BH_FFmpeg::GetFFmpegPath();
+    if (FFmpegPath.IsEmpty() || !FPaths::FileExists(FFmpegPath))
+    {
+        AddError(FString::Printf(TEXT("Bundled ffmpeg not found at '%s' - cannot run encoder integration test."), *FFmpegPath));
+        return false;
+    }
+    IPlatformFile& Phys = IPlatformFile::GetPlatformPhysical();
+    if (Phys.FileExists(*SegmentsDirPath()))
+    {
+        Phys.DeleteFile(*SegmentsDirPath());
+    }
+
+    const int32 W = 320, H = 240, FPS = 30;
+    TSharedPtr<FBH_FrameSource> FrameSource = MakeShared<FBH_FrameSource>();
+    FrameSource->SetFrame(MakeSolidFrame(W, H, FColor::Red));
+    TUniquePtr<BH_VideoEncoder> Encoder = MakeUnique<BH_VideoEncoder>(
+        FPS, FTimespan(0, 0, 20), W, H, FrameSource, /*bH264PassThrough*/ false);
+    const TSet<FString> Unrelated(Segments());
+
+    // Two segments before the form opens. ffmpeg cuts at the first keyframe after 10 s, which can
+    // come several seconds later; 20 s gives two.
+    Encoder->StartRecording();
+    FPlatformProcess::Sleep(20.0f);
+    Encoder->StopRecording();
+    TArray<FString> Before = Segments().FilterByPredicate([&Unrelated](const FString& Name) { return !Unrelated.Contains(Name); });
+
+    // The form closes without the video: the recorder starts again.
+    FrameSource->SetFrame(MakeSolidFrame(W, H, FColor::Blue));
+    Encoder->StartRecording();
+    FPlatformProcess::Sleep(3.0f);
+    Encoder->StopRecording();
+    TArray<FString> After = Segments().FilterByPredicate([&Unrelated](const FString& Name) { return !Unrelated.Contains(Name); });
+
+    AddInfo(FString::Printf(TEXT("before the restart: %s; after: %s"), *FString::Join(Before, TEXT(" ")), *FString::Join(After, TEXT(" "))));
+    TestTrue(TEXT("segments before the restart"), Before.Num() > 0);
+    const FString* New = After.FindByPredicate([&Before](const FString& Name) { return !Before.Contains(Name); });
+    TestNotNull(TEXT("the restart wrote a segment of its own, not over an old one"), New);
+    if (New)
+    {
+        TestTrue(TEXT("and it comes after every old one"), Before.ContainsByPredicate([New](const FString& Old) { return Old < *New; })
+                 && !Before.ContainsByPredicate([New](const FString& Old) { return Old > *New; }));
+    }
+
+    Encoder.Reset();
+    for (const FString& Name : After)
+    {
+        Phys.DeleteFile(*(SegmentsDirPath() / Name));
+    }
+    return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

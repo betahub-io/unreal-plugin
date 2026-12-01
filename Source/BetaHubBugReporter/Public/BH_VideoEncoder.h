@@ -22,6 +22,9 @@ private:
     int32 screenHeight;
     static FString PreferredFfmpegOptions;
 
+    /** The number after this encoder's highest segment on disk, so a restarted recording numbers on. */
+    int32 NextSegmentNumber() const;
+
     // H.264 pass-through: instead of receiving raw BGRA frames and encoding them, receive an already
     // encoded H.264 Annex-B elementary stream (from the GPU hardware encoder) and hand it to ffmpeg with
     // -c copy (no re-encode) into the same segment/merge pipeline. NAL blobs arrive via EnqueueEncodedPacket.

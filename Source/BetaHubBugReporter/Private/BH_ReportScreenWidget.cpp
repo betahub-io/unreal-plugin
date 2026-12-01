@@ -1413,9 +1413,9 @@ void UBH_ReportScreenWidget::SubmitReport()
     };
 
     const FBH_ApiTarget Target = FBH_ApiTarget::FromSettings(*Settings);
-    TSharedRef<IBH_IssueClient> Client = MakeIssueClient ? MakeIssueClient(S.Type)
+    TSharedRef<IBH_IssueClient> Client = MakeIssueClient ? MakeIssueClient(S.Type, bAskForEmail)
         : S.Type == EBH_ReportType::Bug
-        ? StaticCastSharedRef<IBH_IssueClient>(MakeShared<FBH_BugIssueClient>(Target))
+        ? StaticCastSharedRef<IBH_IssueClient>(MakeShared<FBH_BugIssueClient>(Target, bAskForEmail))
         : StaticCastSharedRef<IBH_IssueClient>(MakeShared<FBH_FeatureRequestClient>(Target));
 
     Detach();

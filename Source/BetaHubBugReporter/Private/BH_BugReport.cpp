@@ -2,6 +2,7 @@
 #include "BH_BugReport.h"
 #include "BH_Log.h"
 #include "BH_HttpRequest.h"
+#include "BH_HttpIssueClient.h"
 #include "BH_PopupWidget.h"
 #include "BH_PluginSettings.h"
 #include "BH_GameRecorder.h"
@@ -702,14 +703,8 @@ void UBH_BugReport::PublishIssue(
     Request->SetHeader(TEXT("Authorization"), FString::Printf(TEXT("Bearer %s"), *ApiToken));
     Request->SetHeader(TEXT("BetaHub-Project-ID"), Settings->ProjectId);
 
-    // Create JSON body
-    TSharedPtr<FJsonObject> JsonObject = MakeShareable(new FJsonObject);
-    JsonObject->SetBoolField(TEXT("email_my_report"), false);
-
-    FString JsonString;
-    TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&JsonString);
-    FJsonSerializer::Serialize(JsonObject.ToSharedRef(), Writer);
-    Request->SetContentAsString(JsonString);
+    // Nothing here ever takes an email, so the request says nothing about one: BetaHub then sends none.
+    Request->SetContentAsString(FBH_BugIssueClient::PublishBody(/*bEmailMyReport*/ false, /*bAskedForEmail*/ false));
 
     Request->OnProcessRequestComplete().BindLambda(
         [OnSuccess, OnFailure](FHttpRequestPtr HttpRequest, FHttpResponsePtr HttpResponse, bool bWasSuccessful)

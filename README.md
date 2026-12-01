@@ -77,7 +77,7 @@ Settings under *Project Settings → Plugins → BetaHub Bug Reporter → Privac
 
 | Setting | What it does |
 | --- | --- |
-| **Ask For Email** | Once a bug report is sent, the form offers a field for the player's email, to hear when the bug is fixed. Off, the sent screen has no email field, only the report's link, which Enter (A on a controller) or a click copies, and the plugin sends no email address. A run decides it with `-BetaHubAskForEmail=false` (or `true`; `0` and `1` work too), the game with *Set Ask For Email* on the *BH Game Instance Subsystem*, which wins. |
+| **Ask For Email** | Once a bug report is sent, the form offers a field for the player's email, to hear when the bug is fixed. Off, the sent screen has no email field, only the report's link, which Enter (A on a controller) or a click copies, and the plugin sends nothing about email. A run decides it with `-BetaHubAskForEmail=false` (or `true`; `0` and `1` work too), the game with *Set Ask For Email* on the *BH Game Instance Subsystem*, which wins. |
 | **Include Screenshot By Default** / **Include Video By Default** / **Include Game Log By Default** | The attachment starts ticked in the report form. Off, it starts unticked, in the previous form too, and goes with a report only if the player ticks it. |
 
 The rows of the [report modules](#report-modules) start ticked: switch a module off to send none of its data.

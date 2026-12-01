@@ -5,9 +5,13 @@
 ### Added
 
 - **Privacy settings**, under *Project Settings → Plugins → BetaHub Bug Reporter → Privacy*, all on by default, as before:
-  - **Ask For Email.** Off, the form shows no email field once a bug report is sent, only the report's link, and the plugin sends no email address. A run decides it with `-BetaHubAskForEmail=false`, the game with *Set Ask For Email* on the *BH Game Instance Subsystem*, which wins; *Is Asking For Email* tells which applies.
+  - **Ask For Email.** Off, the form shows no email field once a bug report is sent, only the report's link, and the plugin sends nothing about email. A run decides it with `-BetaHubAskForEmail=false`, the game with *Set Ask For Email* on the *BH Game Instance Subsystem*, which wins; *Is Asking For Email* tells which applies.
   - **Include Screenshot By Default**, **Include Video By Default** and **Include Game Log By Default.** Off, the attachment starts unticked, in the report form and in the previous form, and goes with a report only if the player ticks it.
 - The README says what leaves the player's machine before a report is sent, and gives the settings that send the least.
+
+### Fixed
+
+- **A report's video could show play from before an earlier report form instead of the last seconds.** When the recording started again before its video was saved (the form closed, a report sent without the video, or a send that failed), it numbered its segments from the start, so the plugin deleted the new footage and kept the old. A restarted recording now numbers on after the segments still on disk.
 
 ## 2.3.1 - 2026-11-27
 

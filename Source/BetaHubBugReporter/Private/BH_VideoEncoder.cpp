@@ -344,6 +344,10 @@ void BH_VideoEncoder::RunEncoding()
     }
 
     FString settings = encodingSettings.Replace(TEXT("{Options}"), *PreferredFfmpegOptions);
+    // A recording started again before its video was saved (the form closed, or a send failed) numbers on after the
+    // segments from before it: from 0, it would sort before them, the trim would delete the new
+    // segments, and the next video would take the old ones.
+    settings += FString::Printf(TEXT("-segment_start_number %d "), NextSegmentNumber());
     FString commandLine = settings + TEXT(" \"") + FPaths::ConvertRelativePathToFull(outputFile) + TEXT("\"");
 
     // Create and start the runnable for ffmpeg
@@ -625,6 +629,19 @@ FString BH_VideoEncoder::MergeSegments(int32 MaxSegments)
         delete MergeRunnable;
         return FString();
     }
+}
+
+int32 BH_VideoEncoder::NextSegmentNumber() const
+{
+    TArray<FString> SegmentFiles;
+    FindSegmentFilesPhysical(SegmentFiles, segmentsDir, segmentPrefix, TEXT(".mp4"));
+    int32 Next = 0;
+    for (const FString& Name : SegmentFiles)
+    {
+        const FString Number = FPaths::GetBaseFilename(Name).RightChop(segmentPrefix.Len());
+        Next = FMath::Max(Next, FCString::Atoi(*Number) + 1);
+    }
+    return Next;
 }
 
 void BH_VideoEncoder::RemoveOldSegments()

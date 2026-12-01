@@ -4,6 +4,7 @@
 #if WITH_DEV_AUTOMATION_TESTS
 
 #include "BH_ReportSubmission.h"
+#include "BH_HttpIssueClient.h"
 #include "BH_ScreenshotFiles.h"
 #include "BH_ReportAttachment.h"
 #include "HAL/PlatformFileManager.h"
@@ -608,6 +609,18 @@ bool FBHAttachmentSetTest::RunTest(const FString& Parameters)
     TestEqual(TEXT("bytes"), FBH_AttachmentSet::FormatFileSize(12).ToString(), FString(TEXT("12 B")));
     TestEqual(TEXT("kilobytes"), FBH_AttachmentSet::FormatFileSize(340 * 1024 + 300).ToString(), FString(TEXT("340 KB")));
     TestEqual(TEXT("megabytes"), FBH_AttachmentSet::FormatFileSize(1258291).ToString(), FString(TEXT("1.2 MB")));
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBHSubmissionPublishBodyTest, "BetaHub.Submission.PublishBody", BH_SUBMISSION_TEST_FLAGS)
+bool FBHSubmissionPublishBodyTest::RunTest(const FString& Parameters)
+{
+    TestEqual(TEXT("asked, no email given: as before"), FBH_BugIssueClient::PublishBody(false, /*bAskedForEmail*/ true),
+              FString(TEXT("{\"email_my_report\": false}")));
+    TestEqual(TEXT("asked, email given"), FBH_BugIssueClient::PublishBody(true, true), FString(TEXT("{\"email_my_report\": true}")));
+    TestEqual(TEXT("not asked: nothing about email"), FBH_BugIssueClient::PublishBody(false, false), FString(TEXT("{}")));
+    TestEqual(TEXT("not asked, but an address the game set itself"), FBH_BugIssueClient::PublishBody(true, false),
+              FString(TEXT("{\"email_my_report\": true}")));
     return true;
 }
 

@@ -576,8 +576,9 @@ namespace BH_ScreenSendTest
     /** The form talks to BetaHub through Client instead of over HTTP. */
     void SendTo(FScreen& Screen, const TSharedRef<FBetaHub>& BetaHub)
     {
-        Screen.Widget->MakeIssueClient = [BetaHub](EBH_ReportType) -> TSharedRef<IBH_IssueClient>
+        Screen.Widget->MakeIssueClient = [BetaHub](EBH_ReportType, bool bAskForEmail) -> TSharedRef<IBH_IssueClient>
         {
+            BetaHub->Calls.Add(bAskForEmail ? TEXT("client:asks") : TEXT("client:does-not-ask"));
             return MakeShared<FClient>(BetaHub);
         };
     }
@@ -597,7 +598,8 @@ bool FBHScreenEmailOfferedTest::RunTest(const FString& Parameters)
     SendTo(Screen, BetaHub);
     Screen.TypeInto(TEXT("DescriptionInput"), LongEnough);
     Screen.Press(EKeys::Enter, /*bControl*/ true);
-    TestEqual(TEXT("the draft is asked for"), FString::Join(BetaHub->Calls, TEXT(", ")), FString(TEXT("draft")));
+    TestEqual(TEXT("the draft is asked for, by a client told the form asks"), FString::Join(BetaHub->Calls, TEXT(", ")),
+              FString(TEXT("client:asks, draft")));
     BetaHub->AnswerDraft();
     TestTrue(TEXT("the email field"), Screen.Shown(TEXT("EmailField")));
     TestTrue(TEXT("its prompt"), Screen.Prompts(true).Contains(TEXT("Email me a link")));
@@ -632,7 +634,7 @@ bool FBHScreenEmailNotAskedTest::RunTest(const FString& Parameters)
     BetaHub->AnswerUploads();
     Screen.Press(EKeys::Escape);
     TestEqual(TEXT("published without an email, none sent"), FString::Join(BetaHub->Calls, TEXT(", ")),
-              FString(TEXT("draft, upload:screenshot, upload:game-log, publish")));
+              FString(TEXT("client:does-not-ask, draft, upload:screenshot, upload:game-log, publish")));
     Screen.Close();
     return true;
 }
@@ -672,7 +674,7 @@ bool FBHScreenAttachmentsUntickedTest::RunTest(const FString& Parameters)
     Screen.TypeInto(TEXT("DescriptionInput"), LongEnough);
     Screen.Press(EKeys::Enter, /*bControl*/ true);
     BetaHub->AnswerDraft();
-    TestEqual(TEXT("only the screenshot is uploaded"), FString::Join(BetaHub->Calls, TEXT(", ")), FString(TEXT("draft, upload:screenshot")));
+    TestEqual(TEXT("only the screenshot is uploaded"), FString::Join(BetaHub->Calls, TEXT(", ")), FString(TEXT("client:asks, draft, upload:screenshot")));
     BetaHub->AnswerUploads();
     // Closing restarts the recorder, which has no game viewport here: the expected error.
     Screen.Press(EKeys::Escape);

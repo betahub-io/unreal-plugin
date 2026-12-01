@@ -68,8 +68,8 @@ public:
     /** Called with every report this form starts, so something longer-lived can keep it until it is done. */
     TFunction<void(UBH_ReportSubmission*)> KeepSubmission;
 
-    /** Talks to BetaHub for a report of the type. Unset, over HTTP to the project in the settings. */
-    TFunction<TSharedRef<IBH_IssueClient>(EBH_ReportType)> MakeIssueClient;
+    /** Talks to BetaHub for a report of the type, told whether the form asks for an email. Unset, over HTTP to the project in the settings. */
+    TFunction<TSharedRef<IBH_IssueClient>(EBH_ReportType, bool /*bAskForEmail*/)> MakeIssueClient;
 
     /** The report modules whose rows a bug report offers and whose data it sends. Set before Setup. */
     TWeakObjectPtr<UBH_ReportModules> Modules;

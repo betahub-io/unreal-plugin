@@ -277,11 +277,22 @@ void FBH_BugIssueClient::SetReporterEmail(const FString& Email, TFunction<void(c
     });
 }
 
+FString FBH_BugIssueClient::PublishBody(bool bEmailMyReport, bool bAskedForEmail)
+{
+    // An address the game set itself still asks for the mail; otherwise a form that does not ask for
+    // an email says nothing about it, and BetaHub sends none.
+    if (!bEmailMyReport && !bAskedForEmail)
+    {
+        return TEXT("{}");
+    }
+    return FString::Printf(TEXT("{\"email_my_report\": %s}"), bEmailMyReport ? TEXT("true") : TEXT("false"));
+}
+
 void FBH_BugIssueClient::Publish(bool bEmailMyReport, TFunction<void(const FString&)> OnDone)
 {
     TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = UpdateRequest(Target, IssuePath() + TEXT("/publish"), UpdateToken);
     Request->SetHeader(TEXT("Content-Type"), TEXT("application/json"));
-    Request->SetContentAsString(FString::Printf(TEXT("{\"email_my_report\": %s}"), bEmailMyReport ? TEXT("true") : TEXT("false")));
+    Request->SetContentAsString(PublishBody(bEmailMyReport, bAskedForEmail));
     Request->OnProcessRequestComplete().BindLambda([OnDone](FHttpRequestPtr, FHttpResponsePtr Response, bool bWasSuccessful)
     {
         const FString Error = Succeeded(bWasSuccessful, Response) ? FString() : ErrorFrom(bWasSuccessful, Response);
