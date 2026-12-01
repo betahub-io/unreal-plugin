@@ -10,6 +10,7 @@
 #include "BH_ReportScreenWidget.generated.h"
 
 class FBH_WidgetStyler;
+class IBH_IssueClient;
 class UBorder;
 class UEditableText;
 class UHorizontalBox;
@@ -66,6 +67,9 @@ public:
 
     /** Called with every report this form starts, so something longer-lived can keep it until it is done. */
     TFunction<void(UBH_ReportSubmission*)> KeepSubmission;
+
+    /** Talks to BetaHub for a report of the type. Unset, over HTTP to the project in the settings. */
+    TFunction<TSharedRef<IBH_IssueClient>(EBH_ReportType)> MakeIssueClient;
 
     /** The report modules whose rows a bug report offers and whose data it sends. Set before Setup. */
     TWeakObjectPtr<UBH_ReportModules> Modules;
@@ -344,6 +348,8 @@ private:
     FString FullPaneKey;
 
     FString PendingEmail;
+    /** Whether the sent screen offers the email field, decided as the report is sent. */
+    bool bAskForEmail = true;
     FText EmailNote;
     bool bEmailNoteIsError = false;
 

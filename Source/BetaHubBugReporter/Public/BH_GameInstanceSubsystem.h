@@ -104,6 +104,27 @@ public:
     UFUNCTION(BlueprintPure, Category = "BetaHub|Modules")
     bool IsModuleEnabled(FName ModuleId) const;
 
+    /**
+     * Offer the email field once a bug report is sent, or not, in this game instance, whatever
+     * Project Settings (Ask For Email) and the command line say. Off, the plugin sends no email address.
+     * Read as each report is sent.
+     */
+    UFUNCTION(BlueprintCallable, Category = "BetaHub|Privacy")
+    void SetAskForEmail(bool bAsk);
+
+    /** Whether the report form offers the email field: the game's choice, else the command line's, else Project Settings'. */
+    UFUNCTION(BlueprintPure, Category = "BetaHub|Privacy")
+    bool IsAskingForEmail() const;
+
+    /** The choice of the game instance WorldContextObject belongs to, if it made one; else the command line's; else bProjectSetting. */
+    static bool AsksForEmail(const UObject* WorldContextObject, bool bProjectSetting);
+
+    /** The command line switch that decides it for a run: -BetaHubAskForEmail=false. */
+    static const TCHAR* AskForEmailSwitch;
+
+    /** The choice AskForEmailSwitch makes on CommandLine: true, false, 1 or 0, in any case. Unset without it, or with another value, which logs a warning. */
+    static TOptional<bool> AskForEmailOnCommandLine(const TCHAR* CommandLine);
+
     /** Add a report module of the game's own. It runs while the BetaHub service runs, if enabled. */
     void RegisterModule(UBH_ReportModule* Module);
 
@@ -128,6 +149,10 @@ protected:
 
 private:
     void SetField(const FString& Name, const FBH_CustomFieldValue& Value);
+    bool ResolveAskForEmail(bool bProjectSetting) const;
+
+    /** Set by SetAskForEmail; unset until the game chooses. */
+    TOptional<bool> AskForEmailChoice;
 
     /** Held weakly: a manager a game created keeps the lifetime the game gave it. */
     TWeakObjectPtr<UBH_Manager> ActiveManager;

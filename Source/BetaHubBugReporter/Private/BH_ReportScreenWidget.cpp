@@ -384,6 +384,8 @@ void UBH_ReportScreenWidget::FocusSelf()
 void UBH_ReportScreenWidget::BuildAttachments()
 {
     AttachmentSet = FBH_AttachmentSet();
+    // A form set up without settings (from Blueprint) shows the project's choices.
+    const UBH_PluginSettings& Chosen = Settings ? *Settings : *GetDefault<UBH_PluginSettings>();
     IPlatformFile& File = FPlatformFileManager::Get().GetPlatformFile();
     if (!ScreenshotPath.IsEmpty() && File.FileExists(*ScreenshotPath))
     {
@@ -393,6 +395,7 @@ void UBH_ReportScreenWidget::BuildAttachments()
         Shot.Meta = LOCTEXT("ScreenshotMeta", "this frame");
         Shot.Kind = EBH_AttachmentKind::Image;
         Shot.FilePath = ScreenshotPath;
+        Shot.bIncludedByDefault = Chosen.bIncludeScreenshotByDefault;
         // Kept after the upload: after a failed publish, Try again sends it again. The service
         // that took it deletes it at its next capture.
         Shot.bRemoveAfterUpload = false;
@@ -405,6 +408,7 @@ void UBH_ReportScreenWidget::BuildAttachments()
         Clip.Name = FText::Format(LOCTEXT("Recording", "Last {0} s of play"), FText::AsNumber(Settings->MaxRecordingDuration));
         Clip.Meta = LOCTEXT("RecordingMeta", "video");
         Clip.Kind = EBH_AttachmentKind::Clip;
+        Clip.bIncludedByDefault = Chosen.bIncludeVideoByDefault;
         Clip.bRemoveAfterUpload = true;
         AttachmentSet.Add(Clip);
     }
@@ -416,6 +420,7 @@ void UBH_ReportScreenWidget::BuildAttachments()
         Log.Meta = FBH_AttachmentSet::FormatFileSize(FTCHARToUTF8(*LogFileContents).Length());
         Log.Kind = EBH_AttachmentKind::Log;
         Log.TextContent = LogFileContents;
+        Log.bIncludedByDefault = Chosen.bIncludeGameLogByDefault;
         AttachmentSet.Add(Log);
     }
     if (UBH_ReportModules* ReportModules = Modules.Get())
@@ -509,7 +514,7 @@ void UBH_ReportScreenWidget::SyncState()
     const FBH_ReportAttachment* PreviewItem = VisibleItem(PreviewIndex);
     S.bPreviewIsLog = PreviewItem && (PreviewItem->Kind == EBH_AttachmentKind::Log || IsModuleRow(PreviewItem));
     S.IssueId = Submission ? Submission->GetIssueId() : FString();
-    S.bCanEmail = Submission && Submission->CanSetReporterEmail() && PendingEmail.IsEmpty();
+    S.bCanEmail = bAskForEmail && Submission && Submission->CanSetReporterEmail() && PendingEmail.IsEmpty();
     S.bEmailSaved = Submission && Submission->IsEmailSaved();
 }
 
@@ -1348,6 +1353,9 @@ void UBH_ReportScreenWidget::SubmitReport()
     // The submission now deletes an included screenshot; one left out stays the form's to delete.
     bScreenshotHandedToAsync = Included.ContainsByPredicate([](const FBH_ReportAttachment& A) { return A.Id == BH_AttachmentIds::Screenshot; });
 
+    // Decided for this report as it is sent: the sent screen then offers the email field, or not.
+    bAskForEmail = UBH_GameInstanceSubsystem::AsksForEmail(this, Settings->bAskForEmail);
+
     FBH_SubmissionOptions Options;
     Options.bWaitForUpload = Settings->MediaUploadMode == EBH_MediaUploadMode::WaitForUpload;
     Options.bAutoPublish = S.Type == EBH_ReportType::Suggestion;
@@ -1405,7 +1413,8 @@ void UBH_ReportScreenWidget::SubmitReport()
     };
 
     const FBH_ApiTarget Target = FBH_ApiTarget::FromSettings(*Settings);
-    TSharedRef<IBH_IssueClient> Client = S.Type == EBH_ReportType::Bug
+    TSharedRef<IBH_IssueClient> Client = MakeIssueClient ? MakeIssueClient(S.Type)
+        : S.Type == EBH_ReportType::Bug
         ? StaticCastSharedRef<IBH_IssueClient>(MakeShared<FBH_BugIssueClient>(Target))
         : StaticCastSharedRef<IBH_IssueClient>(MakeShared<FBH_FeatureRequestClient>(Target));
 

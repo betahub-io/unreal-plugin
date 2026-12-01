@@ -71,6 +71,39 @@ ProjectToken=tkn-your-token
 
 For full docs and guides, please visit the [BetaHub Documentation](https://betahub.io/docs/permalinks/unreal-plugin).
 
+### Privacy
+
+Settings under *Project Settings → Plugins → BetaHub Bug Reporter → Privacy*, all on by default, as before 2.4:
+
+| Setting | What it does |
+| --- | --- |
+| **Ask For Email** | Once a bug report is sent, the form offers a field for the player's email, to hear when the bug is fixed. Off, the sent screen has no email field, only the report's link, which Enter (A on a controller) or a click copies, and the plugin sends no email address. A run decides it with `-BetaHubAskForEmail=false` (or `true`; `0` and `1` work too), the game with *Set Ask For Email* on the *BH Game Instance Subsystem*, which wins. |
+| **Include Screenshot By Default** / **Include Video By Default** / **Include Game Log By Default** | The attachment starts ticked in the report form. Off, it starts unticked, in the previous form too, and goes with a report only if the player ticks it. |
+
+The rows of the [report modules](#report-modules) start ticked: switch a module off to send none of its data.
+The settings that send the least:
+
+```ini
+[/Script/BetaHubBugReporter.BH_PluginSettings]
+bAskForEmail=False
+bIncludeScreenshotByDefault=False
+bIncludeVideoByDefault=False
+bIncludeGameLogByDefault=False
+bEnableHardwareModule=False
+bEnableNetworkModule=False
+```
+
+Before the player sends a report, the plugin itself sends only two things. When the report form opens (not
+the previous form), it asks BetaHub for the project's minimum description lengths, with the project's id
+and token and nothing about the player beyond what any request carries, such as the IP address. With the
+network module on, it pings *Ping Hosts* (or *Ping Http Endpoint*) when the report form opens, and every
+*Ping Interval Seconds* while the game runs with *Ping Continuously*. *Read terms*, if the player picks it,
+opens *Terms Url* in their browser.
+
+The screenshot, the gameplay video and the game log stay on the player's machine until a report is sent with
+them ticked. The video is recorded while the game runs, into `Saved/BH_VideoSegments`. A run's segments stay
+there after the game closes, until a later run deletes those older than a day.
+
 ## The report form
 
 The form is a full-screen report screen over the game (which keeps running), played with a keyboard, a mouse or a
@@ -78,7 +111,7 @@ controller: what happened on the left, what gets sent along on the right, and ev
 bar at the bottom, shown with the glyphs of the device the player last used (keyboard, Xbox,
 PlayStation or Switch). Players can switch between a bug report and a suggestion, leave out any
 attachment, preview the screenshot, the last seconds of play and the game log full screen, and after
-sending add an email to hear when the bug is fixed or copy a link to the report. The report and its
+sending add an email to hear when the bug is fixed (unless *Ask For Email* is off) or copy a link to the report. The report and its
 attachments are two tabs, switched with 1 and 2 on a keyboard or the shoulder buttons on a controller;
 the arrow keys or the d-pad move between items, Tab and Shift+Tab go through them in order, and the
 first prompt in the bar always goes back. Closing the form with a description, or a bug's steps, written

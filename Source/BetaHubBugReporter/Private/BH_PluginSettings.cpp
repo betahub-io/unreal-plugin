@@ -59,6 +59,12 @@ UBH_PluginSettings::UBH_PluginSettings()
     SuggestionMinLength = DefaultSuggestionMinLength;
     ReportFormZOrder = DefaultReportFormZOrder;
 
+    // As before these settings existed: the form asks for an email and sends what the player leaves ticked.
+    bAskForEmail = true;
+    bIncludeScreenshotByDefault = true;
+    bIncludeVideoByDefault = true;
+    bIncludeGameLogByDefault = true;
+
     // Hardware load is the game's own; where the player is, is the player's: that module is opt-in.
     bEnableHardwareModule = true;
     bEnableNetworkModule = false;

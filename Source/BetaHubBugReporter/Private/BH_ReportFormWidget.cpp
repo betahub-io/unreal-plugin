@@ -119,6 +119,20 @@ bool bTryCaptureMouse)
     // Fresh screenshot file for this form; the widget owns it until a submit hands it to an async path.
     bScreenshotHandedToAsync = false;
 
+    // A setting that is off unticks the box; one that is on leaves it as the asset has it, so a game's
+    // copy of this form with a box unticked in the designer sends no more than before. A form set up
+    // without settings (from Blueprint) follows the project's.
+    const UBH_PluginSettings& Chosen = Settings ? *Settings : *GetDefault<UBH_PluginSettings>();
+    for (const TPair<UCheckBox*, bool>& Box : {TPair<UCheckBox*, bool>(IncludeScreenshotCheckbox, Chosen.bIncludeScreenshotByDefault),
+                                                TPair<UCheckBox*, bool>(IncludeVideoCheckbox, Chosen.bIncludeVideoByDefault),
+                                                TPair<UCheckBox*, bool>(IncludeLogsCheckbox, Chosen.bIncludeGameLogByDefault)})
+    {
+        if (Box.Key && !Box.Value)
+        {
+            Box.Key->SetIsChecked(false);
+        }
+    }
+
     if (bTryCaptureMouse)
     {
         SetCursorState();

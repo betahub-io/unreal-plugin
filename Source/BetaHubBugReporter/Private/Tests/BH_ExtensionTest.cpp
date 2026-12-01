@@ -218,4 +218,35 @@ bool FBHShortcutTest::RunTest(const FString& Parameters)
     return true;
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBHAskForEmailTest, "BetaHub.Extension.AskForEmail", BH_EXTENSION_TEST_FLAGS)
+bool FBHAskForEmailTest::RunTest(const FString& Parameters)
+{
+    using Subsystem = UBH_GameInstanceSubsystem;
+    TestFalse(TEXT("no switch: no choice"), Subsystem::AskForEmailOnCommandLine(TEXT("-game -BetaHubModules=hardware")).IsSet());
+    TestTrue(TEXT("=false"), Subsystem::AskForEmailOnCommandLine(TEXT("-game -BetaHubAskForEmail=false")) == TOptional<bool>(false));
+    TestTrue(TEXT("=0"), Subsystem::AskForEmailOnCommandLine(TEXT("-BetaHubAskForEmail=0")) == TOptional<bool>(false));
+    TestTrue(TEXT("=true"), Subsystem::AskForEmailOnCommandLine(TEXT("-BetaHubAskForEmail=true -game")) == TOptional<bool>(true));
+    AddExpectedError(TEXT("-BetaHubAskForEmail="), EAutomationExpectedErrorFlags::Contains, 1);
+    TestFalse(TEXT("not a boolean: refused, no choice"), Subsystem::AskForEmailOnCommandLine(TEXT("-BetaHubAskForEmail=maybe")).IsSet());
+
+    // Without a game instance, Project Settings decide (the test runs without the switch).
+    TestTrue(TEXT("no game, setting on"), Subsystem::AsksForEmail(nullptr, true));
+    TestFalse(TEXT("no game, setting off"), Subsystem::AsksForEmail(nullptr, false));
+
+    BH_ExtensionTest::FGame Game;
+    Subsystem* InGame = Game.Subsystem();
+    if (!TestNotNull(TEXT("subsystem"), InGame))
+    {
+        return false;
+    }
+    TestTrue(TEXT("by default it asks, as before"), InGame->IsAskingForEmail());
+    TestFalse(TEXT("the project's setting when the game has not chosen"), Subsystem::AsksForEmail(Game.World(), false));
+    InGame->SetAskForEmail(false);
+    TestFalse(TEXT("the game's choice"), InGame->IsAskingForEmail());
+    TestFalse(TEXT("wins over the project's setting"), Subsystem::AsksForEmail(Game.World(), true));
+    InGame->SetAskForEmail(true);
+    TestTrue(TEXT("and back"), Subsystem::AsksForEmail(Game.World(), false));
+    return true;
+}
+
 #endif // WITH_DEV_AUTOMATION_TESTS

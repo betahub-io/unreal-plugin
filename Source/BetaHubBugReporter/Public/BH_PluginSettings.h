@@ -161,6 +161,23 @@ public:
         meta=(ClampMin="1", ToolTip="Shortest suggestion the widget sends while your BetaHub project's own minimum is unknown. The widget reads the project's minimum when it opens; until then, or if the project does not reveal it, this applies. BetaHub's default is 80."))
     int32 SuggestionMinLength;
 
+    UPROPERTY(EditAnywhere, Config, Category="Privacy",
+        meta=(DisplayName="Ask For Email",
+              ToolTip="Once a bug report is sent, the report form offers a field for the player's email, to hear when the bug is fixed. Off: the form shows no such field and the plugin sends no email address. The game can switch it with Set Ask For Email on the BH Game Instance Subsystem, which wins, or a run with -BetaHubAskForEmail=false (or true)."))
+    bool bAskForEmail;
+
+    UPROPERTY(EditAnywhere, Config, Category="Privacy",
+        meta=(ToolTip="The screenshot starts ticked in the report form. Off: it starts unticked, in the previous form too, and is sent only if the player ticks it."))
+    bool bIncludeScreenshotByDefault;
+
+    UPROPERTY(EditAnywhere, Config, Category="Privacy",
+        meta=(ToolTip="The gameplay video starts ticked in the report form. Off: it starts unticked, in the previous form too, and is sent only if the player ticks it. The game is recorded either way, on this machine, so that the player can tick it."))
+    bool bIncludeVideoByDefault;
+
+    UPROPERTY(EditAnywhere, Config, Category="Privacy",
+        meta=(ToolTip="The game log starts ticked in the report form. Off: it starts unticked, in the previous form too, and is sent only if the player ticks it."))
+    bool bIncludeGameLogByDefault;
+
     UPROPERTY(EditAnywhere, Config, Category="Modules|Hardware",
         meta=(DisplayName="Enable Hardware Module",
               ToolTip="Record how hard the machine works while the game runs (frame rate and frame times, CPU, GPU, RAM, video memory, I/O), once a second, for as long as the gameplay video. A bug report gets the seconds before its form opened (row Performance): a summary in the custom field 'performance' and every second in betahub-performance-v1.json, for BetaHub's view. Row Device sends the machine (CPU, GPU, RAM, OS), which BetaHub adds as the report's device. The player can leave either out. Module id: hardware."))

@@ -8,6 +8,8 @@
 #include "Engine/Engine.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 
 void UBH_GameInstanceSubsystem::Initialize(FSubsystemCollectionBase& Collection)
 {
@@ -139,6 +141,55 @@ TMap<FString, FBH_CustomFieldValue> UBH_GameInstanceSubsystem::CustomFieldsFor(c
 {
     const UBH_GameInstanceSubsystem* Subsystem = Get(WorldContextObject);
     return Subsystem ? Subsystem->CollectCustomFields(Context) : TMap<FString, FBH_CustomFieldValue>();
+}
+
+const TCHAR* UBH_GameInstanceSubsystem::AskForEmailSwitch = TEXT("BetaHubAskForEmail=");
+
+void UBH_GameInstanceSubsystem::SetAskForEmail(bool bAsk)
+{
+    AskForEmailChoice = bAsk;
+}
+
+bool UBH_GameInstanceSubsystem::IsAskingForEmail() const
+{
+    return ResolveAskForEmail(GetDefault<UBH_PluginSettings>()->bAskForEmail);
+}
+
+bool UBH_GameInstanceSubsystem::AsksForEmail(const UObject* WorldContextObject, bool bProjectSetting)
+{
+    if (const UBH_GameInstanceSubsystem* Subsystem = Get(WorldContextObject))
+    {
+        return Subsystem->ResolveAskForEmail(bProjectSetting);
+    }
+    return AskForEmailOnCommandLine(FCommandLine::Get()).Get(bProjectSetting);
+}
+
+TOptional<bool> UBH_GameInstanceSubsystem::AskForEmailOnCommandLine(const TCHAR* CommandLine)
+{
+    FString Value;
+    if (!CommandLine || !FParse::Value(CommandLine, AskForEmailSwitch, Value))
+    {
+        return TOptional<bool>();
+    }
+    if (Value == TEXT("true") || Value == TEXT("1"))
+    {
+        return true;
+    }
+    if (Value == TEXT("false") || Value == TEXT("0"))
+    {
+        return false;
+    }
+    UE_LOG(LogBetaHub, Warning, TEXT("-%s%s is neither true nor false and is ignored."), AskForEmailSwitch, *Value);
+    return TOptional<bool>();
+}
+
+bool UBH_GameInstanceSubsystem::ResolveAskForEmail(bool bProjectSetting) const
+{
+    if (AskForEmailChoice.IsSet())
+    {
+        return AskForEmailChoice.GetValue();
+    }
+    return AskForEmailOnCommandLine(FCommandLine::Get()).Get(bProjectSetting);
 }
 
 void UBH_GameInstanceSubsystem::SetModuleEnabled(FName ModuleId, bool bEnabled)

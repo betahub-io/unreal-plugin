@@ -5,6 +5,9 @@
 
 #include "BH_ReportScreenTestUtil.h"
 #include "Components/Border.h"
+#include "Components/CheckBox.h"
+#include "BH_GameRecorder.h"
+#include "BH_IssueClient.h"
 #include "BH_NetworkModule.h"
 
 /**
@@ -498,6 +501,230 @@ bool FBHScreenModuleRowsTest::RunTest(const FString& Parameters)
 
     Screen.Close();
     Modules->Stop();
+    return true;
+}
+
+// Named, not anonymous: unity builds merge this file with the other tests.
+namespace BH_ScreenSendTest
+{
+    const TCHAR* LongEnough = TEXT("The sword vanishes when I drop it on the bridge in the second level.");
+
+    /** BetaHub as the form sees it: records what it is asked, and answers when the test says so. */
+    struct FBetaHub
+    {
+        TArray<FString> Calls;
+        TFunction<void(const FBH_DraftResult&)> Draft;
+        TArray<TFunction<void(const FString&)>> Uploads;
+
+        void AnswerDraft()
+        {
+            FBH_DraftResult Result;
+            Result.IssueId = TEXT("4821");
+            Result.IssueUrl = TEXT("https://app.betahub.io/projects/pr-1/issues/g-4821");
+            TFunction<void(const FBH_DraftResult&)> Done = MoveTemp(Draft);
+            Done(Result);
+        }
+
+        /** Every upload, including those the report starts once the one before is done. */
+        void AnswerUploads()
+        {
+            while (Uploads.Num() > 0)
+            {
+                TArray<TFunction<void(const FString&)>> Done = MoveTemp(Uploads);
+                Uploads.Reset();
+                for (TFunction<void(const FString&)>& Upload : Done)
+                {
+                    Upload(FString());
+                }
+            }
+        }
+    };
+
+    class FClient : public IBH_IssueClient
+    {
+    public:
+        explicit FClient(TSharedRef<FBetaHub> InBetaHub) : BetaHub(InBetaHub) {}
+
+        virtual void CreateDraft(const FBH_ReportContent&, const TArray<FBH_ReportAttachment>&,
+                                 TFunction<void(const FBH_DraftResult&)> OnDone) override
+        {
+            BetaHub->Calls.Add(TEXT("draft"));
+            BetaHub->Draft = MoveTemp(OnDone);
+        }
+        virtual bool SupportsUploads() const override { return true; }
+        virtual bool SupportsReporterEmail() const override { return true; }
+        virtual void Upload(const FBH_ReportAttachment& Attachment, TFunction<void(float)>, TFunction<void(const FString&)> OnDone) override
+        {
+            BetaHub->Calls.Add(TEXT("upload:") + Attachment.Id);
+            BetaHub->Uploads.Add(MoveTemp(OnDone));
+        }
+        virtual void SetReporterEmail(const FString& Email, TFunction<void(const FString&)> OnDone) override
+        {
+            BetaHub->Calls.Add(TEXT("email:") + Email);
+            OnDone(FString());
+        }
+        virtual void Publish(bool bEmailMyReport, TFunction<void(const FString&)> OnDone) override
+        {
+            BetaHub->Calls.Add(bEmailMyReport ? TEXT("publish:email") : TEXT("publish"));
+            OnDone(FString());
+        }
+
+    private:
+        TSharedRef<FBetaHub> BetaHub;
+    };
+
+    /** The form talks to BetaHub through Client instead of over HTTP. */
+    void SendTo(FScreen& Screen, const TSharedRef<FBetaHub>& BetaHub)
+    {
+        Screen.Widget->MakeIssueClient = [BetaHub](EBH_ReportType) -> TSharedRef<IBH_IssueClient>
+        {
+            return MakeShared<FClient>(BetaHub);
+        };
+    }
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBHScreenEmailOfferedTest, "BetaHub.ReportScreen.Widget.EmailOffered", BH_SCREEN_TEST_FLAGS)
+bool FBHScreenEmailOfferedTest::RunTest(const FString& Parameters)
+{
+    using namespace BH_ScreenSendTest;
+    // The default, as before: a sent bug asks for an email to hear when it is fixed.
+    FScreen Screen;
+    if (!Screen.Open(*this))
+    {
+        return false;
+    }
+    const TSharedRef<FBetaHub> BetaHub = MakeShared<FBetaHub>();
+    SendTo(Screen, BetaHub);
+    Screen.TypeInto(TEXT("DescriptionInput"), LongEnough);
+    Screen.Press(EKeys::Enter, /*bControl*/ true);
+    TestEqual(TEXT("the draft is asked for"), FString::Join(BetaHub->Calls, TEXT(", ")), FString(TEXT("draft")));
+    BetaHub->AnswerDraft();
+    TestTrue(TEXT("the email field"), Screen.Shown(TEXT("EmailField")));
+    TestTrue(TEXT("its prompt"), Screen.Prompts(true).Contains(TEXT("Email me a link")));
+    Screen.Close();
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBHScreenEmailNotAskedTest, "BetaHub.ReportScreen.Widget.EmailNotAsked", BH_SCREEN_TEST_FLAGS)
+bool FBHScreenEmailNotAskedTest::RunTest(const FString& Parameters)
+{
+    using namespace BH_ScreenSendTest;
+    BH_ScreenTest::FOpenOptions Options;
+    Options.Configure = [](UBH_PluginSettings& Settings) { Settings.bAskForEmail = false; };
+    FScreen Screen;
+    if (!Screen.Open(*this, Options))
+    {
+        return false;
+    }
+    const TSharedRef<FBetaHub> BetaHub = MakeShared<FBetaHub>();
+    SendTo(Screen, BetaHub);
+    Screen.TypeInto(TEXT("DescriptionInput"), LongEnough);
+    Screen.Press(EKeys::Enter, /*bControl*/ true);
+    BetaHub->AnswerDraft();
+    TestEqual(TEXT("sent"), Screen.Text(TEXT("LinkName")), FString(TEXT("Report link")));
+    TestFalse(TEXT("no email field"), Screen.Shown(TEXT("EmailField")));
+    TestFalse(TEXT("no email prompt"), Screen.Prompts(true).Contains(TEXT("Email me a link")));
+
+    // The link is what the player keeps: it has the focus, and Enter copies it.
+    Screen.Press(EKeys::Enter);
+    TestEqual(TEXT("the link is copied"), Screen.Text(TEXT("LinkValue")), FString(TEXT("LINK COPIED")));
+
+    BetaHub->AnswerUploads();
+    Screen.Press(EKeys::Escape);
+    TestEqual(TEXT("published without an email, none sent"), FString::Join(BetaHub->Calls, TEXT(", ")),
+              FString(TEXT("draft, upload:screenshot, upload:game-log, publish")));
+    Screen.Close();
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBHScreenAttachmentsUntickedTest, "BetaHub.ReportScreen.Widget.AttachmentsUnticked", BH_SCREEN_TEST_FLAGS)
+bool FBHScreenAttachmentsUntickedTest::RunTest(const FString& Parameters)
+{
+    using namespace BH_ScreenSendTest;
+    AddExpectedError(TEXT("StartRecording failed: GameViewport is null"), EAutomationExpectedErrorFlags::Contains, 0);
+    UBH_GameRecorder* Recorder = NewObject<UBH_GameRecorder>(GetTransientPackage());
+    TStrongObjectPtr<UBH_GameRecorder> KeepRecorder(Recorder);
+
+    BH_ScreenTest::FOpenOptions Options;
+    Options.Recorder = Recorder;
+    Options.Configure = [](UBH_PluginSettings& Settings)
+    {
+        Settings.bIncludeScreenshotByDefault = false;
+        Settings.bIncludeVideoByDefault = false;
+        Settings.bIncludeGameLogByDefault = false;
+    };
+    FScreen Screen;
+    if (!Screen.Open(*this, Options))
+    {
+        return false;
+    }
+    TestEqual(TEXT("screenshot, video and log"), Screen.Find<UVerticalBox>(TEXT("Rows"))->GetChildrenCount(), 3);
+    TestTrue(TEXT("none ticked"), !Screen.RowChecked(0) && !Screen.RowChecked(1) && !Screen.RowChecked(2));
+    TestEqual(TEXT("nothing goes along"), Screen.Text(TEXT("GroupCount")), FString(TEXT("0 OF 3")));
+
+    // The player ticks the screenshot, and only that is sent.
+    Screen.Press(EKeys::Down);
+    Screen.Press(EKeys::Down);
+    Screen.Press(EKeys::Enter);
+    TestTrue(TEXT("ticked by the player"), Screen.RowChecked(0));
+    const TSharedRef<FBetaHub> BetaHub = MakeShared<FBetaHub>();
+    SendTo(Screen, BetaHub);
+    Screen.TypeInto(TEXT("DescriptionInput"), LongEnough);
+    Screen.Press(EKeys::Enter, /*bControl*/ true);
+    BetaHub->AnswerDraft();
+    TestEqual(TEXT("only the screenshot is uploaded"), FString::Join(BetaHub->Calls, TEXT(", ")), FString(TEXT("draft, upload:screenshot")));
+    BetaHub->AnswerUploads();
+    // Closing restarts the recorder, which has no game viewport here: the expected error.
+    Screen.Press(EKeys::Escape);
+    Screen.Close();
+
+    // Each kind on its own.
+    Options.Configure = [](UBH_PluginSettings& Settings) { Settings.bIncludeGameLogByDefault = false; };
+    FScreen LogOnly;
+    if (!LogOnly.Open(*this, Options))
+    {
+        return false;
+    }
+    TestTrue(TEXT("screenshot and video ticked, log not"), LogOnly.RowChecked(0) && LogOnly.RowChecked(1) && !LogOnly.RowChecked(2));
+    LogOnly.Close();
+    return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBHClassicFormUntickedTest, "BetaHub.ReportScreen.Widget.ClassicFormUnticked", BH_SCREEN_TEST_FLAGS)
+bool FBHClassicFormUntickedTest::RunTest(const FString& Parameters)
+{
+    UWorld* World = BH_ScreenTest::AnyWorld();
+    UClass* Class = LoadClass<UBH_ReportFormWidget>(nullptr, TEXT("/BetaHubBugReporter/BugReportForm.BugReportForm_C"));
+    if (!TestNotNull(TEXT("world"), World) || !TestNotNull(TEXT("BugReportForm asset"), Class))
+    {
+        return false;
+    }
+    auto Ticked = [](const UBH_ReportFormWidget* Form)
+    {
+        return TArray<bool>{Form->IncludeScreenshotCheckbox->IsChecked(), Form->IncludeVideoCheckbox->IsChecked(),
+                            Form->IncludeLogsCheckbox->IsChecked()};
+    };
+
+    UBH_PluginSettings* Settings = NewObject<UBH_PluginSettings>(GetTransientPackage());
+    UBH_ReportFormWidget* Default = CreateWidget<UBH_ReportFormWidget>(World, Class);
+    Default->Setup(Settings, nullptr, FString(), TEXT("LogTemp: Display: classic\n"), false);
+    TestEqual(TEXT("ticked by default, as before"), Ticked(Default), TArray<bool>{true, true, true});
+    Default->MarkAsGarbage();
+
+    // A game's copy with the log unticked in the designer sends no more than before.
+    UBH_ReportFormWidget* Copy = CreateWidget<UBH_ReportFormWidget>(World, Class);
+    Copy->IncludeLogsCheckbox->SetIsChecked(false);
+    Copy->Setup(Settings, nullptr, FString(), TEXT("LogTemp: Display: classic\n"), false);
+    TestEqual(TEXT("an on setting leaves the designer's choice"), Ticked(Copy), TArray<bool>{true, true, false});
+    Copy->MarkAsGarbage();
+
+    Settings->bIncludeScreenshotByDefault = false;
+    Settings->bIncludeVideoByDefault = false;
+    Settings->bIncludeGameLogByDefault = false;
+    UBH_ReportFormWidget* Unticked = CreateWidget<UBH_ReportFormWidget>(World, Class);
+    Unticked->Setup(Settings, nullptr, FString(), TEXT("LogTemp: Display: classic\n"), false);
+    TestEqual(TEXT("the settings untick them"), Ticked(Unticked), TArray<bool>{false, false, false});
+    Unticked->MarkAsGarbage();
     return true;
 }
 
