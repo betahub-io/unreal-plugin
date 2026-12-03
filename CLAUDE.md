@@ -10,6 +10,16 @@ The repository root **is** the shipped plugin: `BetaHubBugReporter.uplugin` sits
 `BH_*` widgets compiled from `widgets/BH_*.umg.xml` and `widgets/BH_Widgets.umg.css`. They are
 committed only because Unreal cannot load anything else.
 
+The `BH_*` markup and its stylesheet are generated too: their source is `ui/*.bhui.xml` in
+[betahub-io/game-ui](https://github.com/betahub-io/game-ui), shared with the Godot addon. Edit there,
+then regenerate (checkouts side by side):
+
+```sh
+(cd ../game-ui && python3 -m bhui umg --out ../unreal-plugin/widgets)
+python3 tools/umg_markup.py compile widgets/BH_ReportScreen.umg.xml   # each changed asset
+python3 tools/umg_markup.py styles && python3 tools/umg_markup.py check
+```
+
 The stylesheet's runtime part (theme tokens `--bh-*`, `Type.class` state rules) is compiled into
 `Source/.../Private/Generated/BH_WidgetStyles.inl` by `python3 tools/umg_markup.py styles`;
 `umg_markup.py check` reports a stale one.

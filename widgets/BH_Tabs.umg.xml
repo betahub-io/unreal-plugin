@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from BH_Tabs.bhui.xml by bhui. Edit the bhui source, not this file. -->
 <!-- The header's two tabs: the report form and its attachments (the full-screen
      preview). UBH_TabsWidget sets the labels and the count, marks the open tab, and
      builds the key glyphs: 1 and 2 inside the tabs on a keyboard, the shoulder
@@ -9,7 +10,7 @@
     <VerticalBox name="ReportTab" class="tab" Visibility="Visible">
       <HorizontalBox name="ReportLine" class="tab-line">
         <HorizontalBox name="ReportKey" class="tab-key"/>
-        <TextBlock name="ReportText" class="tab-text">REPORT A BUG</TextBlock>
+        <TextBlock name="ReportText" class="tab-text" ShadowOffset="0">REPORT A BUG</TextBlock>
       </HorizontalBox>
       <SizeBox name="ReportMarkSize" class="tab-mark-size">
         <Border name="ReportMark" class="tab-mark"/>
@@ -18,9 +19,12 @@
     <VerticalBox name="AttachmentsTab" class="tab" Visibility="Visible">
       <HorizontalBox name="AttachmentsLine" class="tab-line">
         <HorizontalBox name="AttachmentsKey" class="tab-key"/>
-        <TextBlock name="AttachmentsText" class="tab-text">ATTACHMENTS</TextBlock>
-        <Border name="AttachmentsBadge" class="tab-badge">
-          <TextBlock name="AttachmentsCount" class="tab-badge-text">3</TextBlock>
+        <TextBlock name="AttachmentsText" class="tab-text" ShadowOffset="0">ATTACHMENTS</TextBlock>
+        <Border name="AttachmentsBadge"
+            class="tab-badge"
+            Background.DrawAs="RoundedBox"
+            Background.OutlineSettings.RoundingType="FixedRadius">
+          <TextBlock name="AttachmentsCount" class="tab-badge-text" ShadowOffset="0">3</TextBlock>
         </Border>
       </HorizontalBox>
       <SizeBox name="AttachmentsMarkSize" class="tab-mark-size">
