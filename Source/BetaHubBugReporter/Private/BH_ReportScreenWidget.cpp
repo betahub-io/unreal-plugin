@@ -243,12 +243,12 @@ void UBH_ReportScreenWidget::Setup(UBH_PluginSettings* InSettings, UBH_GameRecor
     if (!Settings || Settings->ProjectId.IsEmpty())
     {
         S.bConfigured = false;
-        S.ConfigurationError = TEXT("The BetaHub Project ID is not set in Project Settings > BetaHub.");
+        S.ConfigurationError = TEXT("The BetaHub Project ID is not set in Project Settings > Plugins > BetaHub Bug Reporter.");
     }
     else if (Settings->ProjectToken.IsEmpty())
     {
         S.bConfigured = false;
-        S.ConfigurationError = TEXT("The BetaHub Project Token is not set in Project Settings > BetaHub.");
+        S.ConfigurationError = TEXT("The BetaHub Project Token is not set in Project Settings > Plugins > BetaHub Bug Reporter.");
     }
     if (!S.bConfigured)
     {
