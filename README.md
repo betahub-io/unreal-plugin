@@ -18,11 +18,16 @@ The plugin is available on the [Fab marketplace](https://www.fab.com/pl/listings
 
 ### From GitHub
 
-1. Navigate to your Unreal project directory.
-2. Open the `Plugins` directory, or create it if it doesn't exist.
-3. Unpack the contents of the GitHub repository into the `Plugins/BetaHubBugReporter` directory.
-4. Restart Unreal Editor.
-5. Confirm any prompts or warnings that may appear.
+1. Download the zip for your engine version from the [latest release](https://github.com/betahub-io/unreal-plugin/releases/latest), for example `BetaHubPlugin-2.4.1-Unreal_5.5.zip`.
+2. Extract it into your project's `Plugins/BetaHubBugReporter` folder. The zip has no folder of its own, so
+   `BetaHubBugReporter.uplugin` lands directly in that folder; Windows creates the folders that don't exist yet.
+3. Restart Unreal Editor. With the zip for your engine version it loads the plugin's prebuilt binaries, with no
+   prompt to rebuild, and a plugin in your project's `Plugins` folder is enabled already. Another engine version,
+   or an engine built from source, asks to rebuild the plugin, which needs Visual Studio's C++ tools.
+4. In **Project Settings → Plugins → BetaHub Bug Reporter**, replace the demo project's **Project Id** and
+   **Project Token** with yours.
+
+The [setup guide](https://betahub.io/docs/integrations/game-engines/#unreal-plugin) shows each step.
 
 ## Compatibility
 
