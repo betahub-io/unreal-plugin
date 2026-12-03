@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from BH_ReportScreen.bhui.xml by bhui. Edit the bhui source, not this file. -->
 <!-- The report widget, direction B: a full-screen form over the game. What
      happened on the left, what gets sent on the right, actions in the prompt bar.
      A port of the Unity widget (Runtime/UI/BugReportWidget.uxml).
@@ -11,222 +12,307 @@
      focus, hover and the other states are classes the widget switches at runtime. -->
 <Widget asset="BH_ReportScreen" parent="BH_ReportScreenWidget" styles="BH_Widgets.umg.css">
   <Overlay name="Root">
-
     <!-- the game stays faintly visible on the right, as on a pause screen -->
     <Border name="Scrim" class="scrim" slot.HorizontalAlignment="Fill" slot.VerticalAlignment="Fill"/>
-    <HorizontalBox name="ScrimSplit" Visibility="HitTestInvisible"
-        slot.HorizontalAlignment="Fill" slot.VerticalAlignment="Fill">
+    <HorizontalBox name="ScrimSplit"
+        Visibility="HitTestInvisible"
+        slot.HorizontalAlignment="Fill"
+        slot.VerticalAlignment="Fill">
       <Border name="ScrimLeft" class="scrim-left" slot.Size="Fill 51.5"/>
       <Spacer name="ScrimRight" slot.Size="Fill 48.5"/>
     </HorizontalBox>
-
     <!-- compose, sending, uploading and sent: two columns -->
-    <HorizontalBox name="Screen" slot.HorizontalAlignment="Fill" slot.VerticalAlignment="Fill"
+    <HorizontalBox name="Screen"
+        slot.HorizontalAlignment="Fill"
+        slot.VerticalAlignment="Fill"
         slot.Padding="96 54 96 144">
       <!-- Unity's column is 47.8% including 7px of padding each side; the padding sits
            inside an Overlay because a box slot's padding would change the Fill shares -->
       <Overlay name="LeftColumn" slot.Size="Fill 47.8">
-      <VerticalBox name="Left" slot.HorizontalAlignment="Fill" slot.VerticalAlignment="Fill"
-          slot.Padding.Right="14">
-        <VerticalBox name="Head" class="head">
-          <TextBlock name="Kicker" class="kicker">BETAHUB</TextBlock>
-          <TextBlock name="Title" class="title">REPORT A BUG</TextBlock>
-          <!-- the tabs take the title's place and height; filled with BH_Tabs at runtime -->
-          <SizeBox name="TabsSlot" class="tabs-slot" Visibility="Collapsed"/>
-          <TextBlock name="Subtitle" class="sub">Goes straight to the developers</TextBlock>
-        </VerticalBox>
-
-        <VerticalBox name="Form">
-          <SizeBox name="TypeRow" class="row-size field">
-            <Border name="TypeRowBox" class="row">
-              <HorizontalBox name="TypeRowLine">
-                <TextBlock name="TypeName" class="row-name">Report type</TextBlock>
-                <Spacer name="TypeGap" class="row-gap"/>
-                <Border name="TypeSwitch" class="switch">
-                  <HorizontalBox name="TypeSwitchLine">
-                    <Border name="TypeBug" class="switch-option">
-                      <TextBlock name="TypeBugText" class="switch-text">BUG</TextBlock>
-                    </Border>
-                    <Border name="TypeSuggestion" class="switch-option">
-                      <TextBlock name="TypeSuggestionText" class="switch-text">SUGGESTION</TextBlock>
-                    </Border>
-                  </HorizontalBox>
-                </Border>
-              </HorizontalBox>
-            </Border>
-          </SizeBox>
-
-          <VerticalBox name="DescriptionField" class="field">
-            <HorizontalBox name="DescriptionTop" class="field-top">
-              <TextBlock name="DescriptionLabel" class="label">WHAT HAPPENED</TextBlock>
-              <Spacer name="DescriptionTopGap" slot.Size="Fill"/>
-              <TextBlock name="DescriptionTag" class="tag">required</TextBlock>
-            </HorizontalBox>
-            <Overlay name="DescriptionWrap">
-              <Border name="DescriptionGlow" class="glow"/>
-              <Border name="DescriptionBox" class="box">
-                <SizeBox name="DescriptionSize" MinDesiredHeight="112" bOverride_MinDesiredHeight="true"
-                    MaxDesiredHeight="216" bOverride_MaxDesiredHeight="true">
-                  <Overlay name="DescriptionStack">
-                    <MultiLineEditableText name="DescriptionInput" class="input input-lines" AllowContextMenu="false"/>
-                    <TextBlock name="DescriptionHint" class="hint">Describe what happened</TextBlock>
-                  </Overlay>
-                </SizeBox>
-              </Border>
-            </Overlay>
-            <!-- shown once the player tries to send a description shorter than BetaHub takes -->
-            <TextBlock name="DescriptionNote" class="field-note" Visibility="Collapsed">Write at least 50 characters (9 more).</TextBlock>
+        <VerticalBox name="Left"
+            slot.HorizontalAlignment="Fill"
+            slot.VerticalAlignment="Fill"
+            slot.Padding.Right="14">
+          <VerticalBox name="Head" class="head">
+            <TextBlock name="Kicker" class="kicker" ShadowOffset="0">BETAHUB</TextBlock>
+            <TextBlock name="Title" class="title" ShadowOffset="0">REPORT A BUG</TextBlock>
+            <!-- the tabs take the title's place and height; filled with BH_Tabs at runtime -->
+            <SizeBox name="TabsSlot" class="tabs-slot" Visibility="Collapsed"/>
+            <TextBlock name="Subtitle" class="sub" ShadowOffset="0">Goes straight to the developers</TextBlock>
           </VerticalBox>
-
-          <VerticalBox name="StepsField" class="field">
-            <HorizontalBox name="StepsTop" class="field-top">
-              <TextBlock name="StepsLabel" class="label">STEPS TO REPRODUCE</TextBlock>
-              <Spacer name="StepsTopGap" slot.Size="Fill"/>
-              <TextBlock name="StepsTag" class="tag">optional</TextBlock>
-            </HorizontalBox>
-            <Overlay name="StepsWrap">
-              <Border name="StepsGlow" class="glow"/>
-              <Border name="StepsBox" class="box">
-                <SizeBox name="StepsSize" MaxDesiredHeight="144" bOverride_MaxDesiredHeight="true">
-                  <Overlay name="StepsStack">
-                    <MultiLineEditableText name="StepsInput" class="input input-lines" AllowContextMenu="false"/>
-                    <TextBlock name="StepsHint" class="hint">Add steps if you can. It helps a lot.</TextBlock>
-                  </Overlay>
-                </SizeBox>
-              </Border>
-            </Overlay>
-          </VerticalBox>
-
-          <SizeBox name="TermsRow" class="row-size">
-            <Border name="TermsRowBox" class="row">
-              <HorizontalBox name="TermsRowLine">
-                <SizeBox name="TermsCheck" class="check-size">
-                  <Border name="TermsCheckBox" class="check">
-                    <TextBlock name="TermsCheckMark" class="check-mark">✓</TextBlock>
+          <VerticalBox name="Form">
+            <SizeBox name="TypeRow" class="row-size field">
+              <Border name="TypeRowBox"
+                  class="row"
+                  Background.DrawAs="RoundedBox"
+                  Background.OutlineSettings.RoundingType="FixedRadius">
+                <HorizontalBox name="TypeRowLine">
+                  <TextBlock name="TypeName" class="row-name" ShadowOffset="0">Report type</TextBlock>
+                  <Spacer name="TypeGap" class="row-gap"/>
+                  <Border name="TypeSwitch"
+                      class="switch"
+                      Background.DrawAs="RoundedBox"
+                      Background.OutlineSettings.RoundingType="FixedRadius">
+                    <HorizontalBox name="TypeSwitchLine">
+                      <Border name="TypeBug"
+                          class="switch-option"
+                          Background.DrawAs="RoundedBox"
+                          Background.OutlineSettings.RoundingType="FixedRadius">
+                        <TextBlock name="TypeBugText" class="switch-text" ShadowOffset="0">BUG</TextBlock>
+                      </Border>
+                      <Border name="TypeSuggestion"
+                          class="switch-option"
+                          Background.DrawAs="RoundedBox"
+                          Background.OutlineSettings.RoundingType="FixedRadius">
+                        <TextBlock name="TypeSuggestionText" class="switch-text" ShadowOffset="0">SUGGESTION</TextBlock>
+                      </Border>
+                    </HorizontalBox>
                   </Border>
-                </SizeBox>
-                <TextBlock name="TermsName" class="row-name">I accept the terms of bug reporting</TextBlock>
-              </HorizontalBox>
-            </Border>
-          </SizeBox>
-          <!-- shown once the player tries to send without accepting the terms -->
-          <TextBlock name="TermsNote" class="field-note" Visibility="Collapsed">Accept the terms to send.</TextBlock>
-        </VerticalBox>
-
-        <VerticalBox name="Sent" Visibility="Collapsed">
-          <VerticalBox name="EmailField" class="field">
-            <HorizontalBox name="EmailTop" class="field-top">
-              <TextBlock name="EmailLabel" class="label">EMAIL ME WHEN IT'S FIXED</TextBlock>
-              <Spacer name="EmailTopGap" slot.Size="Fill"/>
-              <TextBlock name="EmailTag" class="tag">optional</TextBlock>
-            </HorizontalBox>
-            <Overlay name="EmailWrap">
-              <Border name="EmailGlow" class="glow"/>
-              <Border name="EmailBox" class="box">
-                <Overlay name="EmailStack">
-                  <EditableText name="EmailInput" class="input" AllowContextMenu="false"/>
-                  <TextBlock name="EmailHint" class="hint">you@example.com</TextBlock>
-                </Overlay>
+                </HorizontalBox>
               </Border>
-            </Overlay>
-          </VerticalBox>
-          <TextBlock name="SentNote" class="note">One email when it's fixed. Nothing else, no account.</TextBlock>
-          <SizeBox name="LinkRow" class="row-size">
-            <Border name="LinkRowBox" class="row">
-              <HorizontalBox name="LinkRowLine">
-                <TextBlock name="LinkName" class="row-name">Report link</TextBlock>
-                <Spacer name="LinkGap" class="row-gap"/>
-                <TextBlock name="LinkValue" class="row-value">COPY</TextBlock>
+            </SizeBox>
+            <VerticalBox name="DescriptionField" class="field">
+              <HorizontalBox name="DescriptionTop" class="field-top">
+                <TextBlock name="DescriptionLabel" class="label" ShadowOffset="0">WHAT HAPPENED</TextBlock>
+                <Spacer name="DescriptionTopGap" slot.Size="Fill"/>
+                <TextBlock name="DescriptionTag" class="tag" ShadowOffset="0">required</TextBlock>
               </HorizontalBox>
-            </Border>
-          </SizeBox>
+              <Overlay name="DescriptionWrap">
+                <Border name="DescriptionGlow"
+                    class="glow"
+                    Background.DrawAs="RoundedBox"
+                    Background.OutlineSettings.RoundingType="FixedRadius"/>
+                <Border name="DescriptionBox"
+                    class="box"
+                    Background.DrawAs="RoundedBox"
+                    Background.OutlineSettings.RoundingType="FixedRadius">
+                  <SizeBox name="DescriptionSize"
+                      MinDesiredHeight="112"
+                      bOverride_MinDesiredHeight="true"
+                      MaxDesiredHeight="216"
+                      bOverride_MaxDesiredHeight="true">
+                    <Overlay name="DescriptionStack">
+                      <MultiLineEditableText name="DescriptionInput"
+                          class="input input-lines"
+                          AllowContextMenu="false"/>
+                      <TextBlock name="DescriptionHint" class="hint" ShadowOffset="0">Describe what happened</TextBlock>
+                    </Overlay>
+                  </SizeBox>
+                </Border>
+              </Overlay>
+              <!-- shown once the player tries to send a description shorter than BetaHub takes -->
+              <TextBlock name="DescriptionNote"
+                  class="field-note"
+                  Visibility="Collapsed"
+                  ShadowOffset="0">Write at least 50 characters (9 more).</TextBlock>
+            </VerticalBox>
+            <VerticalBox name="StepsField" class="field">
+              <HorizontalBox name="StepsTop" class="field-top">
+                <TextBlock name="StepsLabel" class="label" ShadowOffset="0">STEPS TO REPRODUCE</TextBlock>
+                <Spacer name="StepsTopGap" slot.Size="Fill"/>
+                <TextBlock name="StepsTag" class="tag" ShadowOffset="0">optional</TextBlock>
+              </HorizontalBox>
+              <Overlay name="StepsWrap">
+                <Border name="StepsGlow"
+                    class="glow"
+                    Background.DrawAs="RoundedBox"
+                    Background.OutlineSettings.RoundingType="FixedRadius"/>
+                <Border name="StepsBox"
+                    class="box"
+                    Background.DrawAs="RoundedBox"
+                    Background.OutlineSettings.RoundingType="FixedRadius">
+                  <SizeBox name="StepsSize" MaxDesiredHeight="144" bOverride_MaxDesiredHeight="true">
+                    <Overlay name="StepsStack">
+                      <MultiLineEditableText name="StepsInput"
+                          class="input input-lines"
+                          AllowContextMenu="false"/>
+                      <TextBlock name="StepsHint" class="hint" ShadowOffset="0">Add steps if you can. It helps a lot.</TextBlock>
+                    </Overlay>
+                  </SizeBox>
+                </Border>
+              </Overlay>
+            </VerticalBox>
+            <SizeBox name="TermsRow" class="row-size">
+              <Border name="TermsRowBox"
+                  class="row"
+                  Background.DrawAs="RoundedBox"
+                  Background.OutlineSettings.RoundingType="FixedRadius">
+                <HorizontalBox name="TermsRowLine">
+                  <SizeBox name="TermsCheck" class="check-size">
+                    <Border name="TermsCheckBox"
+                        class="check"
+                        Background.DrawAs="RoundedBox"
+                        Background.OutlineSettings.RoundingType="FixedRadius">
+                      <TextBlock name="TermsCheckMark" class="check-mark" ShadowOffset="0">✓</TextBlock>
+                    </Border>
+                  </SizeBox>
+                  <TextBlock name="TermsName" class="row-name" ShadowOffset="0">I accept the terms of bug reporting</TextBlock>
+                </HorizontalBox>
+              </Border>
+            </SizeBox>
+            <!-- shown once the player tries to send without accepting the terms -->
+            <TextBlock name="TermsNote" class="field-note" Visibility="Collapsed" ShadowOffset="0">Accept the terms to send.</TextBlock>
+          </VerticalBox>
+          <VerticalBox name="Sent" Visibility="Collapsed">
+            <VerticalBox name="EmailField" class="field">
+              <HorizontalBox name="EmailTop" class="field-top">
+                <TextBlock name="EmailLabel" class="label" ShadowOffset="0">EMAIL ME WHEN IT'S FIXED</TextBlock>
+                <Spacer name="EmailTopGap" slot.Size="Fill"/>
+                <TextBlock name="EmailTag" class="tag" ShadowOffset="0">optional</TextBlock>
+              </HorizontalBox>
+              <Overlay name="EmailWrap">
+                <Border name="EmailGlow"
+                    class="glow"
+                    Background.DrawAs="RoundedBox"
+                    Background.OutlineSettings.RoundingType="FixedRadius"/>
+                <Border name="EmailBox"
+                    class="box"
+                    Background.DrawAs="RoundedBox"
+                    Background.OutlineSettings.RoundingType="FixedRadius">
+                  <Overlay name="EmailStack">
+                    <EditableText name="EmailInput" class="input" AllowContextMenu="false"/>
+                    <TextBlock name="EmailHint" class="hint" ShadowOffset="0">you@example.com</TextBlock>
+                  </Overlay>
+                </Border>
+              </Overlay>
+            </VerticalBox>
+            <TextBlock name="SentNote" class="note" ShadowOffset="0">One email when it's fixed. Nothing else, no account.</TextBlock>
+            <SizeBox name="LinkRow" class="row-size">
+              <Border name="LinkRowBox"
+                  class="row"
+                  Background.DrawAs="RoundedBox"
+                  Background.OutlineSettings.RoundingType="FixedRadius">
+                <HorizontalBox name="LinkRowLine">
+                  <TextBlock name="LinkName" class="row-name" ShadowOffset="0">Report link</TextBlock>
+                  <Spacer name="LinkGap" class="row-gap"/>
+                  <TextBlock name="LinkValue" class="row-value" ShadowOffset="0">COPY</TextBlock>
+                </HorizontalBox>
+              </Border>
+            </SizeBox>
+          </VerticalBox>
         </VerticalBox>
-      </VerticalBox>
       </Overlay>
-
       <Spacer name="Gutter" slot.Size="Fill 7.8"/>
-
       <VerticalBox name="Right" slot.Size="Fill 44.4">
         <!-- 16:9 of the column's width; UBH_ReportScreenWidget keeps the height in step -->
         <SizeBox name="PaneSize" HeightOverride="431" bOverride_HeightOverride="true">
-          <Border name="Pane" class="pane">
+          <Border name="Pane"
+              class="pane"
+              Background.DrawAs="RoundedBox"
+              Background.OutlineSettings.RoundingType="FixedRadius">
             <Overlay name="PaneContent" class="pane-content">
-              <SizeBox name="PaneImageSize" slot.HorizontalAlignment="Center" slot.VerticalAlignment="Center">
+              <SizeBox name="PaneImageSize"
+                  slot.HorizontalAlignment="Center"
+                  slot.VerticalAlignment="Center">
                 <Image name="PaneImage" ColorAndOpacity="#2A2420"/>
               </SizeBox>
-              <TextBlock name="PaneEmpty" class="empty" Visibility="Collapsed">No screenshot this time</TextBlock>
-              <UniformGridPanel name="PaneFrames" Visibility="Collapsed" SlotPadding="2 4"
-                  slot.HorizontalAlignment="Fill" slot.VerticalAlignment="Fill" slot.Padding="10 8"/>
-              <VerticalBox name="PaneLog" Visibility="Collapsed"
-                  slot.HorizontalAlignment="Fill" slot.VerticalAlignment="Fill" slot.Padding="23 19"/>
+              <TextBlock name="PaneEmpty" class="empty" Visibility="Collapsed" ShadowOffset="0">No screenshot this time</TextBlock>
+              <UniformGridPanel name="PaneFrames"
+                  Visibility="Collapsed"
+                  SlotPadding="2 4"
+                  slot.HorizontalAlignment="Fill"
+                  slot.VerticalAlignment="Fill"
+                  slot.Padding="10 8"/>
+              <VerticalBox name="PaneLog"
+                  Visibility="Collapsed"
+                  slot.HorizontalAlignment="Fill"
+                  slot.VerticalAlignment="Fill"
+                  slot.Padding="23 19"/>
             </Overlay>
           </Border>
         </SizeBox>
         <HorizontalBox name="Caption" slot.Padding="0 15 0 25">
-          <TextBlock name="CaptionLeft" class="caption">YOUR SCREENSHOT · THIS FRAME</TextBlock>
+          <TextBlock name="CaptionLeft" class="caption" ShadowOffset="0">YOUR SCREENSHOT · THIS FRAME</TextBlock>
           <Spacer name="CaptionGap" slot.Size="Fill"/>
-          <Border name="CaptionAction" class="caption-action">
+          <Border name="CaptionAction"
+              class="caption-action"
+              Background.DrawAs="RoundedBox"
+              Background.OutlineSettings.RoundingType="FixedRadius">
             <HorizontalBox name="CaptionRight">
               <HorizontalBox name="CaptionGlyph" slot.VerticalAlignment="Center"/>
-              <TextBlock name="CaptionRightText" class="caption-right">13:27:39</TextBlock>
+              <TextBlock name="CaptionRightText" class="caption-right" ShadowOffset="0">13:27:39</TextBlock>
             </HorizontalBox>
           </Border>
         </HorizontalBox>
-
         <VerticalBox name="Attachments">
           <HorizontalBox name="Group" slot.Padding="0 7 0 12">
-            <TextBlock name="GroupLabel" class="group">SENDING ALONG</TextBlock>
+            <TextBlock name="GroupLabel" class="group" ShadowOffset="0">SENDING ALONG</TextBlock>
             <Spacer name="GroupGap" slot.Size="Fill"/>
-            <TextBlock name="GroupCount" class="group">3 OF 3</TextBlock>
+            <TextBlock name="GroupCount" class="group" ShadowOffset="0">3 OF 3</TextBlock>
           </HorizontalBox>
           <VerticalBox name="Rows"/>
         </VerticalBox>
-
         <VerticalBox name="SentWith" Visibility="Collapsed">
           <HorizontalBox name="SentWithGroup" slot.Padding="0 7 0 12">
-            <TextBlock name="SentWithLabel" class="group">SENT WITH THIS REPORT</TextBlock>
+            <TextBlock name="SentWithLabel" class="group" ShadowOffset="0">SENT WITH THIS REPORT</TextBlock>
             <Spacer name="SentWithGap" slot.Size="Fill"/>
-            <TextBlock name="SentWithCount" class="group">3</TextBlock>
+            <TextBlock name="SentWithCount" class="group" ShadowOffset="0">3</TextBlock>
           </HorizontalBox>
-          <TextBlock name="SentList" class="sent-list">Screenshot · Last 60 s of play · Game log</TextBlock>
+          <TextBlock name="SentList" class="sent-list" ShadowOffset="0">Screenshot · Last 60 s of play · Game log</TextBlock>
         </VerticalBox>
       </VerticalBox>
     </HorizontalBox>
-
     <!-- full-screen preview of one attachment -->
-    <Overlay name="Preview" Visibility="Collapsed"
-        slot.HorizontalAlignment="Fill" slot.VerticalAlignment="Fill">
-      <HorizontalBox name="PreviewHead" slot.HorizontalAlignment="Fill" slot.VerticalAlignment="Top"
+    <Overlay name="Preview"
+        Visibility="Collapsed"
+        slot.HorizontalAlignment="Fill"
+        slot.VerticalAlignment="Fill">
+      <HorizontalBox name="PreviewHead"
+          slot.HorizontalAlignment="Fill"
+          slot.VerticalAlignment="Top"
           slot.Padding="96 54 96 0">
         <VerticalBox name="PreviewTitles" slot.Size="Fill">
-          <TextBlock name="PreviewKicker" class="kicker">BETAHUB</TextBlock>
+          <TextBlock name="PreviewKicker" class="kicker" ShadowOffset="0">BETAHUB</TextBlock>
           <SizeBox name="PreviewTabsSlot" class="tabs-slot"/>
-          <TextBlock name="PreviewSubtitle" class="sub">Game log · Last lines · the full file is sent</TextBlock>
+          <TextBlock name="PreviewSubtitle" class="sub" ShadowOffset="0">Game log · Last lines · the full file is sent</TextBlock>
         </VerticalBox>
-        <TextBlock name="PreviewCount" class="caption" slot.VerticalAlignment="Bottom" slot.Padding.Left="24">3 OF 3</TextBlock>
+        <TextBlock name="PreviewCount"
+            class="caption"
+            slot.VerticalAlignment="Bottom"
+            slot.Padding.Left="24"
+            ShadowOffset="0">3 OF 3</TextBlock>
       </HorizontalBox>
-      <HorizontalBox name="PreviewBody" slot.HorizontalAlignment="Fill" slot.VerticalAlignment="Fill"
+      <HorizontalBox name="PreviewBody"
+          slot.HorizontalAlignment="Fill"
+          slot.VerticalAlignment="Fill"
           slot.Padding="96 242 96 144">
-        <SizeBox name="PreviewListSize" WidthOverride="461" bOverride_WidthOverride="true" slot.Padding.Right="38">
+        <SizeBox name="PreviewListSize"
+            WidthOverride="461"
+            bOverride_WidthOverride="true"
+            slot.Padding.Right="38">
           <VerticalBox name="PreviewList"/>
         </SizeBox>
-        <Border name="PreviewPane" class="pane" slot.Size="Fill">
+        <Border name="PreviewPane"
+            class="pane"
+            slot.Size="Fill"
+            Background.DrawAs="RoundedBox"
+            Background.OutlineSettings.RoundingType="FixedRadius">
           <Overlay name="PreviewContent" class="pane-content">
-            <SizeBox name="PreviewImageSize" slot.HorizontalAlignment="Center" slot.VerticalAlignment="Center">
+            <SizeBox name="PreviewImageSize"
+                slot.HorizontalAlignment="Center"
+                slot.VerticalAlignment="Center">
               <Image name="PreviewImage" ColorAndOpacity="#2A2420"/>
             </SizeBox>
-            <TextBlock name="PreviewEmpty" class="empty" Visibility="Collapsed">No screenshot this time</TextBlock>
-            <UniformGridPanel name="PreviewFrames" Visibility="Collapsed" SlotPadding="2 4"
-                slot.HorizontalAlignment="Fill" slot.VerticalAlignment="Fill" slot.Padding="10 8"/>
-            <ScrollBox name="PreviewLog" class="log-scroll" Visibility="Collapsed" ScrollbarThickness="10"
-                slot.HorizontalAlignment="Fill" slot.VerticalAlignment="Fill" slot.Padding="23 19 8 19">
+            <TextBlock name="PreviewEmpty" class="empty" Visibility="Collapsed" ShadowOffset="0">No screenshot this time</TextBlock>
+            <UniformGridPanel name="PreviewFrames"
+                Visibility="Collapsed"
+                SlotPadding="2 4"
+                slot.HorizontalAlignment="Fill"
+                slot.VerticalAlignment="Fill"
+                slot.Padding="10 8"/>
+            <ScrollBox name="PreviewLog"
+                class="log-scroll"
+                Visibility="Collapsed"
+                ScrollbarThickness="10"
+                slot.HorizontalAlignment="Fill"
+                slot.VerticalAlignment="Fill"
+                slot.Padding="23 19 8 19">
               <VerticalBox name="PreviewLogLines"/>
             </ScrollBox>
           </Overlay>
         </Border>
       </HorizontalBox>
     </Overlay>
-
     <!-- prompt bar: a 1px line, then the prompts centred in 70px and 54px below them.
          Not one Border with bottom padding and centring: Slate centres a child with
          asymmetric padding by the whole difference, not half of it as CSS does. -->

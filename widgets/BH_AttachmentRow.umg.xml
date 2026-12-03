@@ -1,19 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from BH_AttachmentRow.bhui.xml by bhui. Edit the bhui source, not this file. -->
 <!-- A settings-style row: an attachment on the compose and uploading screens, and in
      the full-screen preview's list. UBH_AttachmentRowWidget sets the texts, the
      checkbox, the value tone, the upload bar and the focus and hover classes. A click
      on the checkbox includes or leaves out; a click elsewhere only selects the row. -->
 <Widget asset="BH_AttachmentRow" parent="BH_AttachmentRowWidget" styles="BH_Widgets.umg.css">
   <SizeBox name="RowSize" class="row-size">
-    <Border name="Row" class="row">
+    <Border name="Row"
+        class="row"
+        Background.DrawAs="RoundedBox"
+        Background.OutlineSettings.RoundingType="FixedRadius">
       <HorizontalBox name="Line">
         <SizeBox name="Check" class="check-size">
-          <Border name="CheckBox" class="check">
-            <TextBlock name="CheckMark" class="check-mark">✓</TextBlock>
+          <Border name="CheckBox"
+              class="check"
+              Background.DrawAs="RoundedBox"
+              Background.OutlineSettings.RoundingType="FixedRadius">
+            <TextBlock name="CheckMark" class="check-mark" ShadowOffset="0">✓</TextBlock>
           </Border>
         </SizeBox>
-        <TextBlock name="Name" class="row-name">Screenshot</TextBlock>
-        <TextBlock name="Meta" class="row-meta">this frame</TextBlock>
+        <TextBlock name="Name" class="row-name" ShadowOffset="0">Screenshot</TextBlock>
+        <TextBlock name="Meta" class="row-meta" ShadowOffset="0">this frame</TextBlock>
         <Spacer name="Gap" class="row-gap"/>
         <SizeBox name="Mini" class="mini">
           <Border name="MiniTrack" class="mini-track">
@@ -22,7 +29,7 @@
             </SizeBox>
           </Border>
         </SizeBox>
-        <TextBlock name="Value" class="row-value">INCLUDED</TextBlock>
+        <TextBlock name="Value" class="row-value" ShadowOffset="0">INCLUDED</TextBlock>
       </HorizontalBox>
     </Border>
   </SizeBox>

@@ -213,7 +213,10 @@ The full syntax is in the module docstring. What matters day to day:
 
 `widgets/BH_ReportScreen.umg.xml` and its siblings are the shipped example: the report
 screen and the rows, prompts, glyphs, frames and toast it is built from, all sharing
-`widgets/BH_Widgets.umg.css`.
+`widgets/BH_Widgets.umg.css`. They are generated from the engine-neutral source in
+[betahub-io/game-ui](https://github.com/betahub-io/game-ui) (`python3 -m bhui umg`), which also
+builds the Godot addon's scenes, so change them there; an edit made here is overwritten by the
+next generation.
 
 ### Runtime styles
 
