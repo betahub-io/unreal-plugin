@@ -1,6 +1,7 @@
 // Copyright (c) 2024-2026 Upsoft sp. z o. o.
 #include "BH_GameInstanceSubsystem.h"
 #include "BH_CustomFieldRules.h"
+#include "BH_EventsModule.h"
 #include "BH_HardwareModule.h"
 #include "BH_Log.h"
 #include "BH_Manager.h"
@@ -226,6 +227,31 @@ bool UBH_GameInstanceSubsystem::IsRecordingPerformanceByDefault()
 TOptional<bool> UBH_GameInstanceSubsystem::RecordPerformanceOnCommandLine(const TCHAR* CommandLine)
 {
     return BH_GameInstanceSubsystemSwitches::BoolOnCommandLine(CommandLine, RecordPerformanceSwitch);
+}
+
+namespace BH_GameInstanceSubsystemEvents
+{
+    bool Record(const UBH_ReportModules* Modules, const FString& Name, const TMap<FString, FString>& Values, TOptional<FVector> Location)
+    {
+        // The modules are the game thread's too: refused before they are touched.
+        if (!IsInGameThread())
+        {
+            UE_LOG(LogBetaHub, Error, TEXT("Event '%s' was recorded off the game thread; record events on the game thread. The event is not recorded."), *Name);
+            return false;
+        }
+        UBH_EventsModule* Events = Modules ? Cast<UBH_EventsModule>(Modules->Find(UBH_EventsModule::Id)) : nullptr;
+        return Events && Events->RecordGameEvent(Name, Values, Location);
+    }
+}
+
+bool UBH_GameInstanceSubsystem::RecordEvent(const FString& Name, const TMap<FString, FString>& Values)
+{
+    return BH_GameInstanceSubsystemEvents::Record(Modules, Name, Values, TOptional<FVector>());
+}
+
+bool UBH_GameInstanceSubsystem::RecordEventAt(const FString& Name, FVector Location, const TMap<FString, FString>& Values)
+{
+    return BH_GameInstanceSubsystemEvents::Record(Modules, Name, Values, Location);
 }
 
 void UBH_GameInstanceSubsystem::SetModuleEnabled(FName ModuleId, bool bEnabled)

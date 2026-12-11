@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **Events module, off by default:** what happened in the game before a bug was reported. The events stay in memory on the player's machine and go only with a bug report, in `betahub-events-v1.json` (row *Events*, which the player can leave out). The plugin records level loads, hitches, errors in the log (their category, never their text), network failures, window focus, input devices and the window's size; the game adds its own with *Record Event* or *Record Event At* on the *BH Game Instance Subsystem*. Switched as the other modules, module id `events`; *Record Engine Events* off keeps only the game's own. By default the last 300 events of the last 10 minutes, about 64 KB at most.
+
 ## 2.4.1 - 2026-12-01
 
 ### Added

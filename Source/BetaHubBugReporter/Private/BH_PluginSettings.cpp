@@ -17,6 +17,11 @@ namespace
     const TCHAR* const DefaultPingHttpEndpoint = TEXT("https://ping.betahub.io/ping.txt");
     constexpr int32 DefaultPingCount = 10;
     constexpr float DefaultPingIntervalSeconds = 15.0f;
+    /** The events module keeps about ten minutes, at most 300 events. */
+    constexpr int32 DefaultEventsMaxCount = 300;
+    constexpr float DefaultEventsMaxSeconds = 600.0f;
+    /** A quarter of a second: a stall a player notices. */
+    constexpr float DefaultHitchThresholdMs = 250.0f;
 }
 
 UBH_PluginSettings::UBH_PluginSettings()
@@ -69,6 +74,12 @@ UBH_PluginSettings::UBH_PluginSettings()
     bEnableHardwareModule = true;
     bRecordPerformance = true;
     bEnableNetworkModule = false;
+    // What the player did is the player's: the events module is opt-in, as the network module is.
+    bEnableEventsModule = false;
+    bRecordEngineEvents = true;
+    EventsMaxCount = DefaultEventsMaxCount;
+    EventsMaxSeconds = DefaultEventsMaxSeconds;
+    HitchThresholdMs = DefaultHitchThresholdMs;
     PingMethod = EBH_PingMethod::ICMP;
     PingHosts = { DefaultPingHost };
     PingHttpEndpoint = DefaultPingHttpEndpoint;

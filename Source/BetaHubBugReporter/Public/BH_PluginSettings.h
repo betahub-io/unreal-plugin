@@ -188,6 +188,29 @@ public:
               ToolTip="Record how hard the machine works, once a second (row Performance: the custom field 'performance' and betahub-performance-v1.json). Off: the module samples nothing, not even on this machine, and offers only row Device (CPU, GPU, RAM, OS). The game can switch it with Set Record Performance on the BH Game Instance Subsystem, which wins, or a run with -BetaHubRecordPerformance=false (or true)."))
     bool bRecordPerformance;
 
+    UPROPERTY(EditAnywhere, Config, Category="Modules|Events",
+        meta=(DisplayName="Enable Events Module",
+              ToolTip="Keep the game's recent events in memory: the engine's, as the plugin sees them (level loads, hitches, errors in the log, network failures, window focus, input devices, window size), and the game's own (Record Event on the BH Game Instance Subsystem). Nothing leaves the machine until a bug report is sent: it gets the events before its form opened in betahub-events-v1.json (row Events), which the player can leave out. Module id: events."))
+    bool bEnableEventsModule;
+
+    UPROPERTY(EditAnywhere, Config, Category="Modules|Events",
+        meta=(EditCondition="bEnableEventsModule",
+              ToolTip="Record the engine's events as the plugin sees them: level loads, hitches, errors in the log (their category, never their text), network failures, window focus, input devices connected or disconnected, and the window's size. Off: only the game's own events."))
+    bool bRecordEngineEvents;
+
+    UPROPERTY(EditAnywhere, Config, Category="Modules|Events",
+        meta=(EditCondition="bEnableEventsModule", ClampMin="10", ClampMax="1000", ToolTip="The most events kept; past it, the oldest go."))
+    int32 EventsMaxCount;
+
+    UPROPERTY(EditAnywhere, Config, Category="Modules|Events",
+        meta=(EditCondition="bEnableEventsModule", ClampMin="10", ToolTip="How many seconds of events are kept; older ones go."))
+    float EventsMaxSeconds;
+
+    UPROPERTY(EditAnywhere, Config, Category="Modules|Events",
+        meta=(EditCondition="bEnableEventsModule && bRecordEngineEvents", ClampMin="0",
+              ToolTip="A frame at least this long, in milliseconds, is recorded as a hitch. 0: no hitches."))
+    float HitchThresholdMs;
+
     UPROPERTY(EditAnywhere, Config, Category="Modules|Network",
         meta=(DisplayName="Enable Network Module",
               ToolTip="Measure ping times to BetaHub, and send the player's country and network provider, as the Unity plugin's latency and geolocation providers do: custom fields 'latency', 'country' and 'asn'. The player can leave each out. Module id: network."))

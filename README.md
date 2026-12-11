@@ -91,6 +91,7 @@ bIncludeVideoByDefault=False
 bIncludeGameLogByDefault=False
 bEnableHardwareModule=False
 bEnableNetworkModule=False
+bEnableEventsModule=False
 ```
 
 The least, but with the player's PC (row *Device*: CPU, GPU, RAM, OS): keep the hardware module and switch
@@ -106,6 +107,7 @@ bIncludeGameLogByDefault=False
 bEnableHardwareModule=True
 bRecordPerformance=False
 bEnableNetworkModule=False
+bEnableEventsModule=False
 ```
 
 Before the player sends a report, the plugin itself sends only two things. When the report form opens (not
@@ -364,6 +366,7 @@ previous form (*BugReportForm*) does not offer them.
 | --- | --- | --- |
 | `hardware` | yes | How hard the machine worked in the seconds before the form opened, as long as the gameplay video (*Max Recording Duration*, 60 s): a summary in the custom field `performance` and every second in the file `betahub-performance-v1.json`; one row, *Performance*, takes or leaves out both. Row *Device* sends the machine (CPU, GPU, RAM, OS), which BetaHub adds as the report's device. |
 | `network` | no | Ping times to BetaHub in the custom field `latency` (row *Network*), and the player's country and network provider in `country` and `asn` (row *Location*), as the Unity plugin's latency and geolocation providers send them. |
+| `events` | no | The game's recent events, the engine's and the game's own, in the file `betahub-events-v1.json` (row *Events*). See [Events](#events). |
 
 The fields are text fields, which BetaHub creates on the first report that has them. A report waits up to
 10 seconds for the modules' data (only the location request takes time), then goes without a module that
@@ -372,7 +375,7 @@ has not answered.
 **Switching modules**, each level winning over the one before it:
 
 1. *Project Settings → Plugins → BetaHub Bug Reporter → Modules*: *Enable Hardware Module*, *Enable
-   Network Module*, and the network module's options.
+   Network Module*, *Enable Events Module*, and their options.
 2. The command line, for a test run without a rebuild: `-BetaHubModules=hardware,network` runs exactly the
    modules named and no other, `-BetaHubModules=none` runs none.
 3. The game: *Set Module Enabled* on the *BH Game Instance Subsystem*, for example only after the player
@@ -486,6 +489,63 @@ bPingContinuously=False
 PingIntervalSeconds=15
 bSendCountry=True
 bSendNetworkProvider=True
+```
+
+### Events
+
+What happened in the game before a bug was reported. The events stay in memory on the player's machine and
+go only with a bug report: BetaHub gets no stream of them. The module is off by default; switch it on as the
+others, with module id `events`.
+
+The plugin records these itself:
+
+| Event | When | Values |
+| --- | --- | --- |
+| `level.load_started`, `level.loaded`, `level.load_failed` | A map starts loading, has loaded, or failed to load | `map` (not for `level.load_failed`: its `level.load_started` names it); `seconds` the load took |
+| `frame.hitch` | A frame takes at least *Hitch Threshold Ms* (250); one within a second of the last counts into it, with the longest. None for the frame after a map loads, nor while the window is in the background | `ms` |
+| `log.error` | An Error in the game's log, from any category (engine and other plugins too; warnings are not recorded); one of the same category within a second of the last counts into it. The plugin's own `LogBetaHub` errors are left out. Shipping and Test builds log nothing unless the target sets `bUseLoggingInShipping`, so they record none | `category`, never the text |
+| `net.failure`, `net.travel_failure` | The engine reports a network or travel failure | `type`, never the message |
+| `app.focus_lost`, `app.focus_gained` | The game's window loses or gets back the focus | |
+| `input.device_connected`, `input.device_disconnected` | A controller or another input device connects or disconnects | `device`, the engine's number for it |
+| `viewport.resized` | The game's window changes size; a resize within a second of the last counts into it, with the newest size | `width`, `height` |
+
+*Record Engine Events* off keeps only the game's own events. The game adds those with *Record Event*, or
+*Record Event At* with a place in the world, on the *BH Game Instance Subsystem*:
+
+```cpp
+if (UBH_GameInstanceSubsystem* BetaHub = UBH_GameInstanceSubsystem::Get(this))
+{
+    BetaHub->RecordEvent(TEXT("player.died"), {{TEXT("cause"), TEXT("fall")}});
+    BetaHub->RecordEventAt(TEXT("chest.opened"), GetActorLocation(), {});
+}
+```
+
+Names and value keys take the letters a–z and A–Z, digits, `.`, `_` and `-`, up to 48 of them; an event takes
+up to 8 values of up to 64 characters. An event that breaks these is not recorded, nor one whose place is not a finite number, and
+the log says why. The game decides what goes in
+the values, so keep personal data out of them. While the module does not run, *Record Event* records nothing
+and returns false, but still names a broken event in the log. Record events on the game thread: from
+another thread *Record Event* refuses them.
+
+The options are under *Modules → Events*. The module keeps the last *Events Max Count* events (300), of the
+last *Events Max Seconds* (600), about 64 KB at most; past any of these the oldest go. A bug report gets the
+events from before its form opened, as the file `betahub-events-v1.json` (row *Events*, which the player can
+leave out; without events there is no row). `seconds` counts back from the form opening, as the gameplay video
+ends when the form opens. `count`, there only when above 1, is how many times the event happened, each within a
+second of the one before; `seconds` is then the last time. Values are text.
+
+```json
+{
+  "format": "betahub-events",
+  "version": 1,
+  "ends_at": "form_opened",
+  "events": [
+    {"seconds": -42.5, "name": "level.loaded", "source": "engine", "values": {"map": "Bridge", "seconds": "3.2"}},
+    {"seconds": -3.1, "name": "player.died", "source": "game", "values": {"cause": "fall"}},
+    {"seconds": -2.4, "name": "chest.opened", "source": "game", "values": {}, "location": [1200.5, -340.0, 88.25]},
+    {"seconds": -1.2, "name": "log.error", "source": "engine", "values": {"category": "LogNet"}, "count": 3}
+  ]
+}
 ```
 
 ### Your own module (C++)

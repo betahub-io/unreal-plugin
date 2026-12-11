@@ -1,5 +1,6 @@
 // Copyright (c) 2024-2026 Upsoft sp. z o. o.
 #include "BH_ReportModules.h"
+#include "BH_EventsModule.h"
 #include "BH_HardwareModule.h"
 #include "BH_Log.h"
 #include "BH_NetworkModule.h"
@@ -35,6 +36,7 @@ void UBH_ReportModules::AddBuiltInModules()
     // A new built-in module is one more line here; nothing else in the plugin names a module.
     Add(NewObject<UBH_HardwareModule>(this));
     Add(NewObject<UBH_NetworkModule>(this));
+    Add(NewObject<UBH_EventsModule>(this));
 }
 
 bool UBH_ReportModules::Add(UBH_ReportModule* Module)

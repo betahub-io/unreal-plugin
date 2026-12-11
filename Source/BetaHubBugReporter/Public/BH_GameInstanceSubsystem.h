@@ -146,6 +146,19 @@ public:
     /** The choice RecordPerformanceSwitch makes on CommandLine, read as AskForEmailOnCommandLine reads its switch. */
     static TOptional<bool> RecordPerformanceOnCommandLine(const TCHAR* CommandLine);
 
+    /**
+     * Record one of the game's own events for the events module: kept in memory, and sent only with a bug
+     * report. Name and value keys take the letters a-z and A-Z, digits, '.', '_' and '-' (48 at most); an event takes 8
+     * values at most, of up to 64 characters each. False while the events module does not run, or for an event
+     * that breaks the limits, which the log then names, even with the module off. Call it on the game thread.
+     */
+    UFUNCTION(BlueprintCallable, Category = "BetaHub|Events", meta = (AutoCreateRefTerm = "Values"))
+    bool RecordEvent(const FString& Name, const TMap<FString, FString>& Values);
+
+    /** RecordEvent, with where in the world it happened; a location that is not a finite number is refused. */
+    UFUNCTION(BlueprintCallable, Category = "BetaHub|Events", meta = (AutoCreateRefTerm = "Values"))
+    bool RecordEventAt(const FString& Name, FVector Location, const TMap<FString, FString>& Values);
+
     /** Add a report module of the game's own. It runs while the BetaHub service runs, if enabled. */
     void RegisterModule(UBH_ReportModule* Module);
 
