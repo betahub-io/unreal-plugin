@@ -9,6 +9,7 @@
 #include "BH_GameInstanceSubsystem.h"
 #include "BH_PluginSettings.h"
 #include "BH_ReportModules.h"
+#include "Containers/StringConv.h"
 #include "Dom/JsonObject.h"
 #include "HAL/FileManager.h"
 #include "HAL/PlatformTime.h"
@@ -20,6 +21,9 @@
 
 #define BH_EVENTS_TEST_FLAGS (EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext \
     | EAutomationTestFlags::ServerContext | EAutomationTestFlags::CommandletContext | EAutomationTestFlags::ProductFilter)
+// A game instance's subsystem has no modules on a dedicated server: as the Extension suite.
+#define BH_EVENTS_GAME_TEST_FLAGS (EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext \
+    | EAutomationTestFlags::ProductFilter)
 
 // Named, not anonymous: unity builds merge this file with the other tests.
 namespace BH_EventsTest
@@ -110,6 +114,21 @@ bool FBHEventsLogTest::RunTest(const FString& Parameters)
             Log.Add(Event(TEXT("same"), i));
         }
         TestEqual(TEXT("within the bytes"), Log.Num(), 3);
+    }
+    {
+        // The limit holds for the file, where a control character is written as six bytes.
+        FBH_EventLimits Limits;
+        Limits.MaxBytes = 4096;
+        FBH_EventLog Log(Limits);
+        const FString Controls = FString::ChrN(FBH_EventLog::MaxValueChars, TEXT('\x01'));
+        for (int32 i = 0; i < 50; ++i)
+        {
+            Log.Add(Event(TEXT("note"), i, {{TEXT("text"), Controls}}));
+        }
+        const int32 EmptyFileBytes = FTCHARToUTF8(*BH_EventsReport::Json({}, 50.0)).Length();
+        const int32 FileBytes = FTCHARToUTF8(*BH_EventsReport::Json(Log.Window(50.0), 50.0)).Length();
+        TestTrue(FString::Printf(TEXT("the file's events within the bytes (%d of %d)"), FileBytes - EmptyFileBytes, Limits.MaxBytes),
+                 FileBytes - EmptyFileBytes <= Limits.MaxBytes);
     }
     {
         FBH_EventLog Log(FBH_EventLimits{});
@@ -240,8 +259,8 @@ bool FBHEventsModuleTest::RunTest(const FString& Parameters)
     // A frame over the threshold is a hitch; a normal one is not. Hitches within a second are one, with the longest.
     const double Now = FPlatformTime::Seconds();
     Module->AddFrame(0.016, Now - 0.7);
-    Module->AddFrame(0.3, Now - 0.6);
-    Module->AddFrame(0.8, Now - 0.1);
+    Module->AddFrame(0.8, Now - 0.6);
+    Module->AddFrame(0.3, Now - 0.1);
 
     Module->OnFormOpened();
     TArray<FBH_ReportAttachment> Rows;
@@ -342,7 +361,7 @@ bool FBHEventsLogErrorsTest::RunTest(const FString& Parameters)
     return true;
 }
 
-IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBHEventsFromGameTest, "BetaHub.Extension.RecordEvent", BH_EVENTS_TEST_FLAGS)
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FBHEventsFromGameTest, "BetaHub.Extension.RecordEvent", BH_EVENTS_GAME_TEST_FLAGS)
 bool FBHEventsFromGameTest::RunTest(const FString& Parameters)
 {
     using namespace BH_EventsTest;

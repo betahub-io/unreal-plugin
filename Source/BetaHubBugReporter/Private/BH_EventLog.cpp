@@ -4,11 +4,11 @@
 
 namespace
 {
-    /** What an event costs in the file beyond its text: seconds, source, braces and quotes. */
-    constexpr int32 EventOverheadBytes = 64;
+    /** What an event costs in the file beyond its name and values: seconds, source, count, braces and quotes. */
+    constexpr int32 EventOverheadBytes = 80;
     constexpr int32 LocationBytes = 48;
-    /** A value's quotes, colon and comma. */
-    constexpr int32 ValueOverheadBytes = 6;
+    /** A value's key quotes, colon and comma; the value's own quotes come with its text. */
+    constexpr int32 ValueOverheadBytes = 4;
     /** Seconds and coordinates in the file: to the hundredth. */
     constexpr double FileRounding = 100.0;
 
@@ -139,11 +139,11 @@ FString FBH_EventLog::CheckName(const FString& Name)
 
 int32 FBH_EventLog::Bytes(const FBH_GameEvent& Event)
 {
-    // UTF-8, as the file is written; names and keys are ASCII.
+    // As the file holds it: UTF-8, escaped (a control character takes six bytes). Names and keys are plain ASCII.
     int32 Total = EventOverheadBytes + Event.Name.Len();
     for (const TPair<FString, FString>& Value : Event.Values)
     {
-        Total += Value.Key.Len() + FTCHARToUTF8(*Value.Value).Length() + ValueOverheadBytes;
+        Total += Value.Key.Len() + FTCHARToUTF8(*JsonString(Value.Value)).Length() + ValueOverheadBytes;
     }
     return Total + (Event.Location.IsSet() ? LocationBytes : 0);
 }
