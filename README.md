@@ -366,7 +366,7 @@ previous form (*BugReportForm*) does not offer them.
 | --- | --- | --- |
 | `hardware` | yes | How hard the machine worked in the seconds before the form opened, as long as the gameplay video (*Max Recording Duration*, 60 s): a summary in the custom field `performance` and every second in the file `betahub-performance-v1.json`; one row, *Performance*, takes or leaves out both. Row *Device* sends the machine (CPU, GPU, RAM, OS), which BetaHub adds as the report's device. |
 | `network` | no | Ping times to BetaHub in the custom field `latency` (row *Network*), and the player's country and network provider in `country` and `asn` (row *Location*), as the Unity plugin's latency and geolocation providers send them. |
-| `events` | no | The game's recent events, the engine's and the game's own, in the file `betahub-events-v1.json` (row *Events*). See [Events](#events). |
+| `events` | no | (2.5.0+) The game's recent events, the engine's and the game's own, in the file `betahub-events-v1.json` (row *Events*). See [Events](#events). |
 
 The fields are text fields, which BetaHub creates on the first report that has them. A report waits up to
 10 seconds for the modules' data (only the location request takes time), then goes without a module that
@@ -493,7 +493,7 @@ bSendNetworkProvider=True
 
 ### Events
 
-What happened in the game before a bug was reported. The events stay in memory on the player's machine and
+What happened in the game before a bug was reported (2.5.0+). The events stay in memory on the player's machine and
 go only with a bug report: BetaHub gets no stream of them. The module is off by default; switch it on as the
 others, with module id `events`.
 
